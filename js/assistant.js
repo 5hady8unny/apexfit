@@ -40,11 +40,17 @@
       jokes: ["Wiesz, czemu zajączki mają duże uszy? Żeby słyszeć, jak mięśnie mówią „dziękuję”!", "Umiem skakać jak kangurek! No… prawie jak kangurek.", "Marchewka to moje paliwo rakietowe! Wziuuum!"],
       tap: ["Hej, hej! Pobawimy się w trening?", "Hop, hop! Jesteś super!", "Przytrzymaj mnie, to pogadamy!", "Piątka! Dasz radę!"],
       fallback: "Ojej, nie wiem, o co chodzi! Zapytaj mnie o trening na dziś, o jedzonko, kalorie albo jakieś ćwiczenie!" },
+    glaz: { name: "Głaz", who: "trener MMA", g: "m", hi: "Garda w górę! Tu Głaz.", style: "twardy, ale z humorem trener MMA — stójka, kondycja, obrona przed obaleniem",
+      about: "Jestem Głaz — Głażewski, trener MMA. Uczę stójki, pracy nóg, sprawli i kondycji na rundy. Garda w górę, broda w dół. Pierwsza runda boli najbardziej — potem już tylko lepiej!",
+      quote: "Garda w górę, broda w dół. Pierwsza runda boli najbardziej — potem już tylko lepiej!",
+      jokes: ["Mówią na mnie Głaz, bo raz zasnąłem w gardzie. Do dziś nikt mnie nie trafił.", "Mój ulubiony cios? Ten, którego rywal nie widział. Drugi ulubiony — obiad po treningu.", "Sprawl to jedyne ćwiczenie, przy którym kładziesz się na macie i nikt nie mówi, że się lenisz.", "Skakanka i ja mamy umowę: ona kręci, ja nie narzekam."],
+      tap: ["Garda w górę!", "Broda w dół, łokcie przy żebrach.", "Przytrzymaj mnie dłużej — pogadamy między rundami.", "Jeszcze jedna runda? Zawsze."],
+      fallback: "Tego ciosu nie znam. Pytaj o trening na dziś, rundy, sprawl, kalorie, przepis albo konkretne ćwiczenie!" },
   };
   const def = { on: true, voice: false, mute: false, online: true, cues: true, mode: "text", overlay: false, pos: null, bx: null, first: 0, trainer: { m: "auto", k: "auto" } };
   let A = Object.assign({}, def, load(KEY));
   A.trainer = Object.assign({ m: "auto", k: "auto" }, A.trainer || {});
-  const ROSTER = { m: ["rico", "pitbull", "zajac"], k: ["atena", "lapka", "marta", "oliwka"] };
+  const ROSTER = { m: ["rico", "pitbull", "zajac", "glaz"], k: ["atena", "lapka", "marta", "oliwka", "glaz"] };
   if (!A.first) { A.first = startOfDay(Date.now()); save(); }
   const NB = () => window.AndroidBridge || null;
   const TW = () => window.TW;
@@ -65,9 +71,10 @@
     const sx = sex(), t = A.trainer[sx];
     if (QAS && CHARS[QAS] && ROSTER[sx].includes(QAS)) return QAS;
     if (t && t !== "auto" && ROSTER[sx].includes(t)) return t;
+    try { if (TW() && TW().state().style === "mma") return "glaz"; } catch (e) { /* brak */ } // v1.4.0: w trybie MMA prowadzi Głaz
     return rotation((d || new Date()).getDay(), sx);
   }
-  const rotText = (sx) => sx === "k" ? "pn, pt: Atena · wt, sob: Łapka · śr, nd: Marta · czw: Oliwka" : "pn, czw, nd: Rico · wt, pt: Pitbull · śr, sob: Zając";
+  const rotText = (sx) => (sx === "k" ? "pn, pt: Atena · wt, sob: Łapka · śr, nd: Marta · czw: Oliwka" : "pn, czw, nd: Rico · wt, pt: Pitbull · śr, sob: Zając") + " · w trybie MMA: Głaz";
   const C = () => CHARS[charOfDay()];
   const img = (c, e) => `img/asst/${c}-${EMO.includes(e) ? e : "neutral"}.webp`;
   const her = () => C().g === "k";
@@ -361,11 +368,13 @@
     else if (d.type === "workout-exit") { show("irritated", 3500); say("Przerwany trening? Następnym razem dociśniemy do końca!"); }
     else if (d.type === "render") { sync(); }
   }
+  // v1.4.0: w trybie MMA (trener „auto”) postać na ekranie głównym telefonu to Głaz
+  function natTrainer(sx) { const t = A.trainer[sx] || "auto"; try { if (t === "auto" && TW() && TW().state().style === "mma") return "glaz"; } catch (e) { /* brak */ } return t; }
   function sync() {
     if (!A.on) { if (el) vis(); return; }
     build(); applyLook(); setLabel(); vis(); place();
     if (Date.now() >= tempUntil) show(baseMood());
-    const b = NB(); try { if (b && b.setSex) b.setSex(sex()); if (b && b.setTrainer) { b.setTrainer("m", A.trainer.m); b.setTrainer("k", A.trainer.k); } } catch (e) { /* brak */ }
+    const b = NB(); try { if (b && b.setSex) b.setSex(sex()); if (b && b.setTrainer) { b.setTrainer("m", natTrainer("m")); b.setTrainer("k", natTrainer("k")); } } catch (e) { /* brak */ }
   }
   let greeted = false;
   function greet() {
@@ -434,7 +443,7 @@
       const names = d && d.type === "trening" ? d.slots.map((x) => exById(x.ex).name).join(", ") : "";
       const meals = t.dayPlan(w, di).meals.map((x) => `${x.label}: ${x.meal.name}`).join("; ");
       const n = t.log().sessions.filter((x) => x.t >= (() => { const dd = new Date(); dd.setHours(0, 0, 0, 0); dd.setDate(dd.getDate() - di); return dd.getTime(); })()).length;
-      ctxTxt = `Użytkownik: ${S.sex === "k" ? "kobieta" : "mężczyzna"}; styl: ${S.style === "kal" ? "kalistenika" : "klasyczny"}; miejsce: ${S.loc === "silownia" ? "siłownia" : "dom"}; cel: ${t.ctx().goal}; masa ciała: ${S.weight} kg; poziom: ${S.level}.\n` +
+      ctxTxt = `Użytkownik: ${S.sex === "k" ? "kobieta" : "mężczyzna"}; styl: ${S.style === "kal" ? "kalistenika" : S.style === "mma" ? "MMA / przygotowanie do MMA (rundy, shadowboxing, sprawle, kondycja)" : "klasyczny"}; miejsce: ${S.loc === "silownia" ? "siłownia" : "dom"}; cel: ${t.ctx().goal}; masa ciała: ${S.weight} kg; poziom: ${S.level}.\n` +
         `Cel kalorii: ${tg.kcal} kcal (białko ${tg.prot} g, tłuszcze ${tg.fat} g, węglowodany ${tg.carb} g). Tydzień planu: ${S.week} z 4.\n` +
         `Dziś (${d ? d.full : ""}): ${d ? (d.type === "trening" ? "trening „" + d.name + "” — " + names : d.type === "cardio" ? "dzień cardio" : "odpoczynek") : ""}.\nJadłospis na dziś: ${meals}.\n` +
         `Ukończone treningi w tym tygodniu: ${n}. Aktualny nastrój postaci: ${baseMood()}.`;
@@ -771,7 +780,7 @@
   }
   function speakThen(text) { speak(text); }
   // v1.3.8: własny głos każdego trenera — wysokość (p) i tempo (r) + osobny polski głos, jeśli system ma ich kilka
-  const VP = { rico: { p: 0.75, r: 0.95, i: 0 }, pitbull: { p: 0.65, r: 0.9, i: 1 }, zajac: { p: 0.95, r: 1.15, i: 2 }, atena: { p: 1.05, r: 1, i: 0 }, lapka: { p: 1.2, r: 1.05, i: 1 }, marta: { p: 1, r: 0.95, i: 2 }, oliwka: { p: 1.5, r: 1.1, i: 3 } };
+  const VP = { rico: { p: 0.75, r: 0.95, i: 0 }, pitbull: { p: 0.65, r: 0.9, i: 1 }, zajac: { p: 0.95, r: 1.15, i: 2 }, atena: { p: 1.05, r: 1, i: 0 }, lapka: { p: 1.2, r: 1.05, i: 1 }, marta: { p: 1, r: 0.95, i: 2 }, oliwka: { p: 1.5, r: 1.1, i: 3 }, glaz: { p: 0.7, r: 0.92, i: 3 } };
   const isFem = (n) => /female|zosia|ewa|paulina|agnieszka|maja|-afb|-oda|-zfg|-pla/i.test(n);
   const isMal = (n) => !isFem(n) && /\bmale\b|krzysztof|marek|adam|jacek|filip|mateusz|-bmg|-jmk|-pld/i.test(n);
   function pickVoiceName(names, who) {
@@ -861,6 +870,10 @@
       const seq = bundledSeq(text, who), dev = () => deviceSpeak(text.replace(/[„”"]/g, ""), who);
       if (seq) playSeq(who, seq, null, dev); else { stopAudio(); dev(); }
     } catch (e) { /* brak */ }
+  }
+  // v1.4.0: wezwania w rundach MMA („1-2-hak!”) — krótko, głosem bieżącego trenera
+  function callout(text) {
+    try { if (!A.on || A.mute || A.cues === false) return; stopAudio(); deviceSpeak(String(text).replace(/[„”"]/g, ""), charOfDay()); } catch (e) { /* brak */ }
   }
   // v1.3.9: mówienie zdanie po zdaniu w trakcie strumienia odpowiedzi (pierwsze zdanie rusza, zanim reszta dotrze)
   function streamSpeaker(who) {
@@ -984,14 +997,24 @@
   function trainersHtml() {
     const sx = sex(), today = rotation(new Date().getDay(), sx);
     return `<p class="caption">Rotacja dnia: ${rotText(sx)}. Możesz też wybrać stałego trenera w Ustawieniach → Asystent → Trener.</p>
-      <div class="as-trainers">${ROSTER[sx].map((x) => { const c = CHARS[x]; return `<article class="card as-tr"><img class="as-tr-img" src="img/trenerzy/${x}.jpg" alt="${esc(c.name)} — ${esc(c.who)}, trener w aplikacji" loading="lazy">
+      <div class="as-trainers">${["glaz"].concat(ROSTER[sx].filter((x) => x !== "glaz")).map((x) => { const c = CHARS[x]; if (x === "glaz") return glazCard(c, today, sx); return `<article class="card as-tr"><img class="as-tr-img" src="img/trenerzy/${x}.jpg" alt="${esc(c.name)} — ${esc(c.who)}, trener w aplikacji" loading="lazy">
         <div class="as-tr-t"><h2>${esc(c.name)}${x === today ? ' <span class="badge">dziś</span>' : ""}${A.trainer[sx] === x ? ' <span class="badge alt">wybrany</span>' : ""}</h2><p class="caption">${esc(c.who)} · ${esc(c.style)}</p><p>${esc(c.about)}</p>
         <div class="alt-act"><button type="button" class="btn-ghost" data-trainer="${x}" data-trainer-chat>Wybierz i porozmawiaj</button><button type="button" class="btn-ghost" data-voice-test="${x}">Test głosu</button></div></div></article>`; }).join("")}</div>`;
+  }
+  function glazCard(c, today, sx) {
+    const vids = [["mma-stance", "Garda"], ["mma-cross", "Krzyżowy"], ["mma-roundkick", "Kopnięcie"]];
+    return `<article class="card as-tr glaz-card"><div class="gc-hero"><img src="img/trenerzy/glaz.jpg" alt="Głaz — trener MMA w aplikacji" loading="lazy"><span class="gc-new">NOWY</span><span class="gc-role">🥊 Trener MMA</span>
+        <div class="gc-name"><h2>Głaz${A.trainer[sx] === "glaz" ? ' <span class="badge alt">wybrany</span>' : ""}</h2><p>Głażewski · stójka, kondycja, obrona przed obaleniem</p></div></div>
+      <div class="as-tr-t"><button type="button" class="gc-quote" data-voice-test="glaz"><span class="gc-play">▶</span><span>„${esc(c.quote)}”</span></button>
+        <div class="gc-chips"><span>twardy, ale z humorem</span><span>głos: niski, spokojny</span><span>wywołuje kombinacje</span></div>
+        <h3 class="gc-h">Filmy instruktażowe</h3><div class="gc-vids">${vids.map(([id, l]) => `<a href="#cwiczenia/${id}"><img src="img/ex/${id}.webp" alt="" loading="lazy"><span>▶ ${l}</span></a>`).join("")}</div>
+        <p>${esc(c.about)}</p>
+        <div class="alt-act"><button type="button" class="btn-primary big" data-trainer="glaz" data-trainer-chat>Wybierz Głaza na trenera</button></div></div></article>`;
   }
   function setTrainer(v) {
     const sx = sex(); if (v !== "auto" && !ROSTER[sx].includes(v)) return;
     A.trainer[sx] = v; save(); cur = ""; greeted = true;
-    const b = NB(); try { if (b && b.setTrainer) b.setTrainer(sx, v); } catch (e) { /* brak */ }
+    const b = NB(); try { if (b && b.setTrainer) b.setTrainer(sx, natTrainer(sx)); } catch (e) { /* brak */ }
     rerender(); show("happy", 2500); say(`${C().hi} ${v === "auto" ? "Wracamy do rotacji dnia." : "Od teraz jestem Twoim trenerem!"}`);
   }
   function setMode(v) {
@@ -1038,7 +1061,7 @@
   function voiceTest(who) {
     const c = CHARS[who]; if (!c || !VP[who]) return;
     if (A.mute) { say("Głosy są wyciszone — włącz je w Ustawienia → Asystent → „Wycisz głosy trenerów”.", 4200); return; }
-    ttsStop(); speak(`${c.hi} Tak brzmi mój głos. Razem zrobimy świetny trening!`, who);
+    ttsStop(); speak(c.quote ? c.quote : `${c.hi} Tak brzmi mój głos. Razem zrobimy świetny trening!`, who);
   }
   document.addEventListener("click", (e) => {
     if (!e.target.closest) return;
@@ -1062,7 +1085,7 @@
 
   // v1.3.4: odpowiedź tekstowa dla asystenta na ekranie głównym (usługa Androida pyta przez ukryty WebView)
   function answerPlain(q) { try { const r = answer(String(q || "")); return JSON.stringify({ t: String(r.text || "").replace(/[„”"]/g, "").replace(/\n+/g, ". "), m: r.mood || "" }); } catch (e) { return JSON.stringify({ t: "", m: "" }); } }
-  window.TWA = { cue, answerPlain, aiContext, reply, quietActive: () => quiet && convo, charOfDay, rotation, settingsHtml, trainersHtml, setTrainer, openChat, closeChat, answer, baseMood, onSpeech, onSpeechError: speechError, onSpeechEnd: () => { listening = false; micState(false); }, onTtsError: ttsError, onTtsDone: ttsDone, onListenReady: () => { if (convo) setV("listen"); }, onBackground, onResume, setMode, state: () => A,
+  window.TWA = { callout, current: () => { const id = charOfDay(); return { id, name: (CHARS[id] || CHARS.rico).name }; }, cue, answerPlain, aiContext, reply, quietActive: () => quiet && convo, charOfDay, rotation, settingsHtml, trainersHtml, setTrainer, openChat, closeChat, answer, baseMood, onSpeech, onSpeechError: speechError, onSpeechEnd: () => { listening = false; micState(false); }, onTtsError: ttsError, onTtsDone: ttsDone, onListenReady: () => { if (convo) setV("listen"); }, onBackground, onResume, setMode, state: () => A,
     emit: (type, x) => onAppEvent({ detail: Object.assign({ type }, x || {}) }) };
   window.addEventListener("tw:event", onAppEvent);
   function boot() {

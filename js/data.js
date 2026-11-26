@@ -204,7 +204,7 @@ const ING = {
   hummus: { n: "Hummus", k: 250, p: 7, f: 18, c: 14, cat: "inne", g: "F" },
   miod: { n: "Miód", k: 320, p: 0.3, f: 0, c: 80, cat: "inne", g: "C" },
 };
-const SHOP_CATS = [["mie", "Mięso i ryby"], ["nab", "Nabiał i jaja"], ["zb", "Pieczywo i zboża"], ["war", "Warzywa"], ["ow", "Owoce"], ["tl", "Tłuszcze i orzechy"], ["inne", "Inne"]];
+const SHOP_CATS = [["mie", "Mięso i ryby"], ["nab", "Nabiał i jaja"], ["zb", "Pieczywo i zboża"], ["war", "Warzywa"], ["ow", "Owoce"], ["tl", "Tłuszcze i orzechy"], ["prz", "Przyprawy i sosy"], ["inne", "Inne"]];
 
 // Każde danie: składniki porcji bazowej (g), czas (min) i kroki przepisu.
 const D = (name, items, time, steps) => ({ name, items, time, steps });
@@ -256,6 +256,93 @@ const L = [
   D("Makaron z kurczakiem, warzywami i serem", [["kurczak", 200], ["makaron", 100], ["brokul", 200], ["ser", 20], ["oliwa", 10]], 25,
     ["Ugotuj makaron.", "Pokrój kurczaka i usmaż na oliwie 6–8 min.", "Dodaj warzywa i smaż jeszcze 4–5 min.", "Wymieszaj z makaronem i posyp startym serem."]),
 ];
+// v1.4.0: 26 nowych obiadów (sosy, marynaty, różne węglowodany) — dopisane na początek puli Obiad
+Object.assign(ING, {
+  jogurt: { n: "Jogurt grecki 2% / skyr do sosów", k: 75, p: 9, f: 2, c: 4, cat: "nab", g: "V" },
+  pieczarki: { n: "Pieczarki", k: 22, p: 3, f: 0.3, c: 3.3, cat: "war", g: "V" },
+  cebula: { n: "Cebula", k: 40, p: 1.1, f: 0.1, c: 9, cat: "war", g: "V" },
+  bulgur: { n: "Kasza bulgur (sucha)", k: 345, p: 12, f: 1.5, c: 69, cat: "zb", g: "C" },
+  jaglana: { n: "Kasza jaglana (sucha)", k: 360, p: 11, f: 3, c: 70, cat: "zb", g: "C" },
+  kuskus: { n: "Kuskus pełnoziarnisty (suchy)", k: 355, p: 12, f: 1.8, c: 72, cat: "zb", g: "C" },
+  udon: { n: "Makaron udon / ryżowy (suchy)", k: 350, p: 8, f: 1, c: 77, cat: "zb", g: "C" },
+  batat: { n: "Bataty", k: 86, p: 1.6, f: 0.1, c: 20, cat: "war", g: "C" },
+  gnocchi: { n: "Gnocchi ziemniaczane", k: 150, p: 3.5, f: 0.5, c: 32, cat: "zb", g: "C" },
+  ciecierzyca: { n: "Ciecierzyca (puszka, odsączona)", k: 120, p: 7, f: 2.5, c: 17, cat: "inne", g: "C" },
+  soczewica: { n: "Soczewica czerwona (sucha)", k: 340, p: 24, f: 1.5, c: 55, cat: "inne", g: "C" },
+  kokos: { n: "Mleczko kokosowe light", k: 75, p: 0.7, f: 7, c: 1.5, cat: "prz", g: "F" },
+  sojowy: { n: "Sos sojowy (mniej soli)", k: 60, p: 8, f: 0, c: 6, cat: "prz", g: "V" },
+  feta: { n: "Ser feta light", k: 180, p: 17, f: 12, c: 1, cat: "nab", g: "F" },
+  mozz: { n: "Mozzarella light", k: 165, p: 19, f: 9, c: 1.5, cat: "nab", g: "F" },
+  parmezan: { n: "Parmezan", k: 400, p: 33, f: 28, c: 0, cat: "nab", g: "F" },
+  kukurydza: { n: "Kukurydza (puszka)", k: 80, p: 2.5, f: 1.2, c: 15, cat: "inne", g: "C" },
+  cukinia: { n: "Cukinia", k: 17, p: 1.2, f: 0.3, c: 3, cat: "war", g: "V" },
+  szpinak: { n: "Szpinak (świeży/mrożony)", k: 23, p: 2.9, f: 0.4, c: 3.6, cat: "war", g: "V" },
+  udko: { n: "Udko z kurczaka bez skóry", k: 125, p: 20, f: 5, c: 0, cat: "mie", g: "P" },
+  poledwiczka: { n: "Polędwiczka wieprzowa", k: 120, p: 21, f: 4, c: 0, cat: "mie", g: "P" },
+  krewetki: { n: "Krewetki (mrożone)", k: 85, p: 18, f: 1, c: 0.5, cat: "mie", g: "P" },
+  platki: { n: "Płatki kukurydziane bez cukru / panko", k: 380, p: 7, f: 1, c: 84, cat: "zb", g: "C" },
+  groszek: { n: "Groszek (mrożony)", k: 80, p: 5, f: 0.4, c: 13, cat: "war", g: "V" },
+  marchew: { n: "Marchew", k: 35, p: 0.9, f: 0.2, c: 8, cat: "war", g: "V" },
+  pesto: { n: "Pesto bazyliowe", k: 450, p: 5, f: 45, c: 6, cat: "prz", g: "F" },
+  ananas: { n: "Ananas (puszka, bez syropu)", k: 55, p: 0.4, f: 0.1, c: 13, cat: "ow", g: "C" },
+  pomidory_puszka: { n: "Pomidory krojone (puszka)", k: 22, p: 1, f: 0.2, c: 4, cat: "inne", g: "V" },
+  kapusta: { n: "Kapusta biała / pekińska", k: 25, p: 1.3, f: 0.1, c: 5, cat: "war", g: "V" },
+});
+const L_NEW = [
+  Object.assign(D("Kurczak gyros z pieczonymi ziemniakami i tzatziki", [["kurczak", 200], ["ziemniak", 350], ["jogurt", 120], ["ogorek", 100], ["pomidor", 100], ["cebula", 40], ["oliwa", 12]], 35,
+    ["Kurczaka pokrój w paski i wymieszaj z oliwą (połowa) i przyprawami gyros; odstaw na 10 min (albo na noc).", "Ziemniaki pokrój w łódeczki, wymieszaj z resztą oliwy, solą, papryką i rozmarynem; piecz 30 min w 220°C.", "Tzatziki: zetrzyj ogórek, odciśnij, wymieszaj z jogurtem, czosnkiem, koperkiem i solą.", "Kurczaka usmaż na mocno rozgrzanej patelni 6–7 min, aż się przypiecze.", "Podawaj z ziemniakami, tzatziki, pomidorem i cebulą."]), {"spice": "marynata gyros: papryka słodka i wędzona, czosnek, oregano, kmin rzymski, kurkuma, sok z cytryny", "carb": "ziemniaki", "nowe": true, "img": "img/food/gyros.jpg"}),
+  Object.assign(D("Kurczak teriyaki z makaronem udon i warzywami", [["kurczak", 200], ["udon", 90], ["brokul", 150], ["papryka", 100], ["marchew", 60], ["sojowy", 30], ["miod", 15], ["oliwa", 8]], 25,
+    ["Ugotuj makaron według opakowania i przelej zimną wodą.", "Wymieszaj sos sojowy, miód, czosnek, imbir i 1 łyżeczkę skrobi z 50 ml wody.", "Kurczaka w kostce smaż na oliwie 5–6 min na dużym ogniu.", "Dodaj warzywa w paskach i smaż 3–4 min, by zostały chrupiące.", "Wlej sos, dodaj makaron i mieszaj 1 min, aż sos się zagęści i oblepi wszystko. Posyp sezamem i dymką."]), {"spice": "sos teriyaki: sos sojowy, miód, czosnek, starty imbir, łyżeczka skrobi; sezam i dymka", "carb": "makaron udon", "nowe": true, "img": "img/food/teriyaki.jpg"}),
+  Object.assign(D("Burrito bowl z wołowiną chipotle", [["wolowina", 150], ["fasola", 100], ["kukurydza", 60], ["tortilla", 60], ["pomidor", 120], ["cebula", 30], ["awokado", 50], ["jogurt", 50]], 25,
+    ["Wołowinę podsmaż 5 min, rozbijając grudki; dopraw kuminem, wędzoną papryką, chili i czosnkiem.", "Dodaj fasolę, kukurydzę i 3 łyżki wody, duś 3 min.", "Pico de gallo: pomidor i cebulę pokrój drobno, dopraw limonką, solą i kolendrą.", "Tortillę pokrój w trójkąty i podpiecz na suchej patelni lub w piekarniku 5 min (chrupiące chipsy).", "Ułóż w misce mięso, pico, awokado, łyżkę jogurtu zamiast śmietany i chipsy z tortilli."]), {"spice": "kumin, wędzona papryka, chipotle lub chili, czosnek, oregano, limonka, kolendra", "carb": "tortilla + fasola", "nowe": true, "img": "img/food/burrito.jpg"}),
+  Object.assign(D("Pulpety z indyka w sosie pomidorowym z bulgurem", [["indyk", 200], ["jajko", 30], ["bulgur", 80], ["pomidory_puszka", 250], ["cebula", 50], ["parmezan", 10], ["oliwa", 8]], 35,
+    ["Indyka zmiel (albo kup mielonego), wymieszaj z jajkiem, czosnkiem, solą, pieprzem i oregano; uformuj 8–10 kulek.", "Obsmaż pulpety na oliwie z każdej strony 3–4 min.", "Dodaj posiekaną cebulę, a po 2 min pomidory z puszki, bazylię i szczyptę cukru; duś pod przykryciem 12 min.", "Bulgur zalej podwójną ilością osolonego wrzątku i gotuj 10 min.", "Podawaj z sosem i posyp parmezanem."]), {"spice": "czosnek, bazylia, oregano, szczypta cukru do sosu, pieprz, płatki chili", "carb": "bulgur", "nowe": true, "img": "img/food/pulpety.jpg"}),
+  Object.assign(D("Kurczak po węgiersku (paprykarz) z penne i pieczarkami", [["kurczak", 200], ["makaron", 90], ["pieczarki", 150], ["cebula", 60], ["papryka", 100], ["jogurt", 80], ["oliwa", 10]], 30,
+    ["Ugotuj makaron al dente.", "Kurczaka w kostce obsmaż na oliwie 5 min, zdejmij.", "Na tej samej patelni podsmaż cebulę, pieczarki i paprykę 5 min; wsyp 2 łyżeczki papryki słodkiej.", "Wlej 100 ml wody, oddaj kurczaka i duś 5 min.", "Zdejmij z ognia, wmieszaj jogurt (nie gotuj, żeby się nie zważył) i wymieszaj z makaronem."]), {"spice": "dużo słodkiej papryki + szczypta ostrej, czosnek, majeranek, natka pietruszki", "carb": "makaron", "nowe": true, "img": "img/food/paprykarz.jpg"}),
+  Object.assign(D("Butter chicken light z ryżem basmati i groszkiem", [["kurczak", 200], ["ryz", 80], ["pomidory_puszka", 200], ["jogurt", 100], ["kokos", 60], ["cebula", 50], ["groszek", 80], ["oliwa", 8]], 35,
+    ["Kurczaka zamarynuj w połowie jogurtu z garam masalą, kurkumą i solą (min. 15 min).", "Ugotuj ryż z groszkiem.", "Na oliwie podsmaż cebulę, czosnek i imbir 3 min, dodaj przyprawy i smaż 30 s.", "Dodaj kurczaka, smaż 4 min, wlej pomidory i mleczko kokosowe; duś 10 min.", "Na koniec wmieszaj resztę jogurtu. Ryż jest tu kąpany w sosie — nic suchego."]), {"spice": "garam masala, kurkuma, kumin, imbir, czosnek, chili, kolendra", "carb": "ryż w sosie", "nowe": true}),
+  Object.assign(D("Łosoś w glazurze miodowo-musztardowej z batatami", [["losos", 150], ["batat", 300], ["brokul", 200], ["miod", 10], ["oliwa", 5]], 30,
+    ["Bataty pokrój w kostkę, wymieszaj z oliwą, solą i papryką; piecz 25 min w 210°C.", "Wymieszaj miód, 1 łyżkę musztardy, czosnek i sok z cytryny.", "Łososia posmaruj glazurą i dołóż na blachę na ostatnie 12 min.", "Brokuł lub fasolkę szparagową ugotuj na parze 5 min.", "Polej wszystko sokiem z blachy."]), {"spice": "musztarda francuska z ziarnami, miód, czosnek, cytryna, tymianek", "carb": "bataty", "nowe": true}),
+  Object.assign(D("Gnocchi z kurczakiem, szpinakiem i suszonym pomidorem", [["kurczak", 180], ["gnocchi", 250], ["szpinak", 100], ["pomidor", 80], ["mozz", 40], ["oliwa", 10]], 20,
+    ["Gnocchi wrzuć do wrzątku, wyjmij gdy wypłyną (2 min) i podsmaż na połowie oliwy na złoto.", "Kurczaka w kostce smaż na reszcie oliwy 6 min z czosnkiem.", "Dodaj pomidory i szpinak, smaż, aż szpinak zwiędnie.", "Połącz z gnocchi, dodaj porwaną mozzarellę i przykryj na 1 min, by się roztopiła."]), {"spice": "czosnek, bazylia, płatki chili, pieprz; opcjonalnie 2–3 suszone pomidory", "carb": "gnocchi", "nowe": true}),
+  Object.assign(D("Chili sin carne z indykiem i pieczonym ziemniakiem", [["indyk", 180], ["fasola", 120], ["kukurydza", 50], ["pomidory_puszka", 200], ["papryka", 100], ["ziemniak", 300], ["jogurt", 50], ["oliwa", 8]], 40,
+    ["Ziemniaki przekrój na pół, natnij, piecz 35 min w 210°C.", "Indyka (mielony) podsmaż na oliwie 5 min z cebulą i przyprawami.", "Dodaj paprykę, fasolę, kukurydzę, pomidory i kakao; duś 15 min.", "Podawaj chili na ziemniaku z łyżką jogurtu."]), {"spice": "kumin, wędzona papryka, chili, kakao (1 łyżeczka), czosnek, oregano", "carb": "ziemniaki", "nowe": true}),
+  Object.assign(D("Krewetki czosnkowe z makaronem i cukinią", [["krewetki", 200], ["makaron", 90], ["cukinia", 200], ["pomidor", 100], ["parmezan", 10], ["oliwa", 12]], 20,
+    ["Ugotuj makaron, zachowaj pół szklanki wody z gotowania.", "Na oliwie zeszklij czosnek z chili 1 min.", "Dodaj krewetki, smaż 2 min z każdej strony; dodaj cukinię w półplasterkach i pomidory, smaż 3 min.", "Dodaj makaron, odrobinę wody z gotowania, cytrynę i natkę; posyp parmezanem."]), {"spice": "dużo czosnku, płatki chili, natka, skórka i sok z cytryny", "carb": "makaron", "nowe": true}),
+  Object.assign(D("Wołowina stir-fry po chińsku z makaronem ryżowym", [["wolowina", 150], ["udon", 80], ["papryka", 120], ["kapusta", 150], ["marchew", 60], ["sojowy", 25], ["oliwa", 8]], 20,
+    ["Makaron ryżowy zalej wrzątkiem na 5–8 min, odcedź.", "Wołowinę (mieloną lub w paskach) smaż na dużym ogniu 4 min.", "Dodaj warzywa w paskach, smaż 3 min.", "Wlej sos sojowy z imbirem, czosnkiem, srirachą i octem; wymieszaj z makaronem."]), {"spice": "sos sojowy, imbir, czosnek, sriracha, ocet ryżowy, sezam", "carb": "makaron ryżowy", "nowe": true}),
+  Object.assign(D("Tortille z kurczakiem fajita i salsą", [["kurczak", 180], ["tortilla", 120], ["papryka", 150], ["cebula", 60], ["pomidor", 100], ["jogurt", 60], ["ser", 20], ["oliwa", 8]], 20,
+    ["Kurczaka i paprykę z cebulą pokrój w paski, wymieszaj z oliwą i przyprawami.", "Smaż na bardzo gorącej patelni 7–8 min, by się przypiekło.", "Salsa: pomidor drobno, limonka, sól, kolendra.", "Podgrzej tortille, nakładaj farsz, salsę, jogurt i ser; zwiń."]), {"spice": "przyprawa fajita: kumin, papryka wędzona, chili, czosnek, oregano, limonka", "carb": "tortilla", "nowe": true}),
+  Object.assign(D("Dorsz po grecku z puree ziemniaczanym", [["dorsz", 250], ["ziemniak", 350], ["marchew", 120], ["cebula", 60], ["passata", 120], ["oliwa", 12]], 35,
+    ["Ziemniaki ugotuj i ubij z odrobiną mleka/wody z gotowania, czosnkiem i koperkiem.", "Marchew zetrzyj, cebulę pokrój; duś na połowie oliwy 8 min, dodaj passatę i przyprawy, duś 5 min.", "Dorsza dopraw i usmaż na reszcie oliwy 3 min z każdej strony.", "Polej rybę warzywnym sosem."]), {"spice": "ziele angielskie, liść laurowy, papryka słodka, pieprz; puree z czosnkiem i koperkiem", "carb": "ziemniaki", "nowe": true}),
+  Object.assign(D("Polędwiczka w sosie pieczarkowym z kaszą gryczaną", [["poledwiczka", 200], ["kasza", 80], ["pieczarki", 200], ["cebula", 50], ["jogurt", 80], ["ogorek", 100], ["oliwa", 10]], 30,
+    ["Ugotuj kaszę (1:2, 15 min) — z sosem przestaje być sucha.", "Polędwiczkę pokrój w medaliony, obsmaż 3 min z każdej strony, zdejmij.", "Podsmaż cebulę i pieczarki 6 min, wlej 100 ml wody, dodaj majeranek, oddaj mięso, duś 5 min.", "Poza ogniem wmieszaj jogurt. Podawaj z kaszą i mizerią."]), {"spice": "majeranek, czosnek, pieprz, natka; do kaszy łyżka masła lub oliwy i sól", "carb": "kasza gryczana", "nowe": true}),
+  Object.assign(D("Kurczak curry z ciecierzycą i kuskusem", [["kurczak", 160], ["ciecierzyca", 120], ["kuskus", 70], ["kokos", 80], ["pomidory_puszka", 150], ["szpinak", 80], ["cebula", 40], ["oliwa", 6]], 25,
+    ["Kuskus zalej równą ilością wrzątku z solą, przykryj na 5 min, spulchnij widelcem.", "Podsmaż cebulę z czosnkiem i imbirem, dodaj kurczaka i curry, smaż 5 min.", "Dodaj ciecierzycę, pomidory i mleczko kokosowe, duś 8 min.", "Na koniec wrzuć szpinak i skrop limonką."]), {"spice": "pasta curry lub curry w proszku, kurkuma, imbir, czosnek, limonka", "carb": "kuskus", "nowe": true}),
+  Object.assign(D("Kebab bowl z kaszą bulgur i sosem czosnkowym", [["udko", 200], ["bulgur", 80], ["kapusta", 120], ["pomidor", 100], ["ogorek", 80], ["cebula", 30], ["jogurt", 80], ["oliwa", 8]], 30,
+    ["Udka pokrój w paski, zamarynuj w oliwie i przyprawie kebab.", "Bulgur ugotuj (1:2, 10 min).", "Mięso smaż 8 min, aż się przypiecze.", "Sos: jogurt z czosnkiem, solą i koperkiem.", "Ułóż w misce bulgur, mięso, surówkę z kapusty i warzyw, polej sosem."]), {"spice": "przyprawa kebab: kumin, kolendra, papryka, cynamon (szczypta), czosnek; sos: jogurt, czosnek, koperek", "carb": "bulgur", "nowe": true}),
+  Object.assign(D("Zapiekanka makaronowa z wołowiną i mozzarellą", [["wolowina", 140], ["makaron", 90], ["passata", 200], ["cukinia", 150], ["mozz", 50], ["oliwa", 5]], 35,
+    ["Ugotuj makaron 2 min krócej niż na opakowaniu.", "Wołowinę podsmaż z czosnkiem i cukinią 6 min, wlej passatę i przyprawy, duś 5 min.", "Wymieszaj z makaronem, przełóż do naczynia, posyp mozzarellą.", "Zapiekaj 12 min w 200°C, aż ser się zarumieni."]), {"spice": "czosnek, oregano, bazylia, papryka, pieprz", "carb": "makaron", "nowe": true}),
+  Object.assign(D("Indyk w sosie słodko-kwaśnym z ryżem jaśminowym", [["indyk", 200], ["ryz", 80], ["papryka", 150], ["ananas", 100], ["cebula", 50], ["sojowy", 15], ["passata", 60], ["oliwa", 8]], 25,
+    ["Ugotuj ryż.", "Indyka w kostce smaż 5 min.", "Dodaj paprykę i cebulę w dużych kawałkach, smaż 3 min.", "Wlej sos: passata, sos sojowy, ocet, sok z ananasa, skrobia; dodaj ananasa i gotuj 2 min, aż zgęstnieje."]), {"spice": "ocet ryżowy lub jabłkowy, czosnek, imbir, łyżka miodu, łyżeczka skrobi", "carb": "ryż w sosie", "nowe": true}),
+  Object.assign(D("Leczo z indykiem i kaszą jaglaną", [["indyk", 180], ["jaglana", 70], ["papryka", 200], ["cukinia", 150], ["cebula", 60], ["pomidory_puszka", 200], ["oliwa", 10]], 30,
+    ["Kaszę jaglaną przepłucz wrzątkiem i ugotuj (1:2,5, 15 min).", "Indyka w kostce obsmaż na oliwie, dodaj cebulę.", "Dodaj paprykę i cukinię, smaż 5 min, wlej pomidory i przyprawy; duś 10 min.", "Podawaj z kaszą — leczo jest gęste i soczyste."]), {"spice": "papryka słodka i wędzona, czosnek, majeranek, chili", "carb": "kasza jaglana", "nowe": true}),
+  Object.assign(D("Pieczone udka z ziemniakami i marchewką z jednej blachy", [["udko", 220], ["ziemniak", 350], ["marchew", 150], ["cebula", 50], ["jogurt", 60], ["oliwa", 10]], 45,
+    ["Udka natrzyj marynatą.", "Ziemniaki i marchew pokrój, wymieszaj z oliwą, solą i ziołami.", "Wszystko ułóż na jednej blasze; piecz 40 min w 210°C.", "Podawaj z sosem jogurtowo-czosnkowym."]), {"spice": "marynata: miód, musztarda, czosnek, papryka wędzona, tymianek, rozmaryn", "carb": "ziemniaki", "nowe": true}),
+  Object.assign(D("Poke bowl z łososiem teriyaki, groszkiem i ogórkiem", [["losos", 150], ["ryz", 80], ["groszek", 100], ["ogorek", 120], ["sojowy", 20], ["miod", 10]], 25,
+    ["Ugotuj ryż i dopraw łyżką octu ryżowego.", "Łososia w kostce piecz 10 min w 200°C, polej teriyaki i piecz jeszcze 3 min.", "Groszek ugotuj 3 min; ogórek pokrój i skrop octem.", "Ułóż poke bowl: ryż, łosoś, groszek, ogórek, sezam."]), {"spice": "sos teriyaki (soja, miód, imbir, czosnek), ocet ryżowy do ogórka, sezam", "carb": "ryż w sosie", "nowe": true}),
+  Object.assign(D("Wołowina z soczewicą po indyjsku (keema) z tortillą", [["wolowina", 130], ["soczewica", 50], ["pomidory_puszka", 200], ["groszek", 80], ["cebula", 50], ["tortilla", 60], ["jogurt", 50], ["oliwa", 6]], 30,
+    ["Podsmaż cebulę, czosnek i imbir 3 min, dodaj wołowinę i przyprawy, smaż 5 min.", "Dodaj przepłukaną soczewicę, pomidory i 150 ml wody; gotuj 12 min.", "Wsyp groszek na 3 min.", "Podawaj z ciepłą tortillą (jak naan) i jogurtem."]), {"spice": "garam masala, kumin, kurkuma, imbir, czosnek, chili, kolendra", "carb": "tortilla", "nowe": true}),
+  Object.assign(D("Makaron z kurczakiem w sosie pesto i pomidorkami", [["kurczak", 180], ["makaron", 90], ["pesto", 20], ["pomidor", 150], ["szpinak", 60], ["parmezan", 8]], 20,
+    ["Ugotuj makaron.", "Kurczaka w kostce usmaż 6 min z czosnkiem.", "Dodaj przekrojone pomidorki i szpinak na 2 min.", "Wymieszaj z makaronem, pesto i odrobiną wody z gotowania; posyp parmezanem."]), {"spice": "czosnek, bazylia, pieprz, cytryna", "carb": "makaron", "nowe": true}),
+  Object.assign(D("Szakszuka z fetą i fasolą + pieczywo/tortilla", [["jajko", 165], ["fasola", 100], ["pomidory_puszka", 250], ["papryka", 120], ["feta", 40], ["tortilla", 60], ["oliwa", 8]], 20,
+    ["Podsmaż paprykę z czosnkiem i kuminem 4 min.", "Dodaj pomidory i fasolę, duś 6 min.", "Zrób dołki i wbij jajka; przykryj i gotuj 5–6 min.", "Posyp fetą i natką, maczaj tortillę w sosie. (Wariant bezmięsny.)"]), {"spice": "kumin, papryka wędzona, chili, czosnek, kolendra/natka", "carb": "tortilla", "nowe": true}),
+  Object.assign(D("Kotlet z kurczaka w panko z pieczonymi frytkami i colesławem", [["kurczak", 180], ["jajko", 30], ["platki", 30], ["ziemniak", 300], ["kapusta", 120], ["marchew", 60], ["jogurt", 60], ["oliwa", 12]], 35,
+    ["Ziemniaki pokrój w słupki, wymieszaj z połową oliwy i papryką; piecz 30 min w 220°C.", "Kurczaka rozbij, obtocz w jajku i zmielonych płatkach, piecz 18 min na reszcie oliwy w tym samym piekarniku.", "Colesław: kapusta i marchew starte, jogurt, musztarda, sól, pieprz.", "Podawaj razem."]), {"spice": "panierka: płatki kukurydziane lub panko, papryka, czosnek granulowany; colesław z jogurtem i musztardą", "carb": "ziemniaki", "nowe": true}),
+  Object.assign(D("Kurczak w ziołach z bulgurem, grillowanymi warzywami i fetą", [["kurczak", 160], ["bulgur", 80], ["cukinia", 150], ["papryka", 120], ["feta", 40], ["oliwa", 10]], 25,
+    ["Bulgur ugotuj (1:2, 10 min).", "Kurczaka i warzywa pokrój, wymieszaj z oliwą i ziołami; grilluj/smaż 8 min.", "Fetę podsmaż na suchej patelni 1 min z każdej strony.", "Wymieszaj bulgur z warzywami, cytryną i miętą, połóż kurczaka i fetę."]), {"spice": "zioła prowansalskie, czosnek, cytryna, mięta, sumak (opcjonalnie)", "carb": "bulgur", "nowe": true}),
+];
+L.unshift(...L_NEW);
 const S2 = [
   D("Kanapka z masłem orzechowym i bananem", [["chleb", 60], ["maslo_orz", 25], ["banan", 120]], 3,
     ["Posmaruj chleb masłem orzechowym.", "Ułóż plasterki banana."]),
@@ -372,7 +459,8 @@ const poolsFor = (g) => SLOTS.map((s, i) => {
   goalOf(g).swaps.forEach(([si, idx, d]) => { if (si === i) { if (idx === null) pool = d.slice(); else pool[idx] = d; } });
   return pool;
 });
-const mealsFor = (g, w, d) => { const P = poolsFor(g); return SLOTS.map((s, i) => ({ label: s.label, meal: P[i][(d + w * s.off) % 7] })); };
+// v1.4.0: pula Obiad ma 33 dania — 28 różnych obiadów w cyklu 4 tygodni (pozostałe posiłki jak dotąd, rotacja co 7)
+const mealsFor = (g, w, d) => { const P = poolsFor(g); return SLOTS.map((s, i) => ({ label: s.label, meal: P[i].length > 7 ? P[i][(d + w * 7) % P[i].length] : P[i][(d + w * s.off) % 7] })); };
 const allDishes = (g) => { const seen = {}; const out = []; poolsFor(g).forEach((p, i) => p.forEach((m) => { const id = slug(m.name); if (!seen[id]) { seen[id] = 1; out.push({ id, slot: SLOTS[i].label, meal: m }); } })); return out; };
 // Dodatkowe przekąski — dokładane do dnia, gdy przy wysokich kaloriach same porcje 5 posiłków byłyby za duże
 const EXTRA_LABEL = "Dodatkowa przekąska";

@@ -333,7 +333,8 @@ function haveFor(loc, equip) {
 }
 function pickPattern(p, ctx, used) {
   const list = (CAND[p] || [[], []])[ctx.gym ? 0 : 1];
-  const ok = list.map(exByIdStrict).filter((e) => e && eqOk(e, ctx.have));
+  const all = list.map(exByIdStrict).filter((e) => e && eqOk(e, ctx.have)), lv = all.filter((e) => !(e.lvl > (ctx.level || 1)));
+  const ok = ctx.style === "mma" ? (lv.length ? lv : all.filter((e) => !e.mma)) : all;
   return ok.find((e) => !used.has(e.id)) || ok[0] || null;
 }
 function pickChain(ch, v, ctx, used) {
@@ -352,7 +353,7 @@ function buildPlan(ctx) {
     if (d.type !== "trening") return Object.assign({}, d, { slots: [] });
     const used = new Set(), out = [];
     const slots = d.slots.slice();
-    if (G.cond) slots.push({ p: ctx.sex === "k" ? "wcond" : "cond", k: "finisz" });
+    if (G.cond && ctx.style !== "mma") slots.push({ p: ctx.sex === "k" ? "wcond" : "cond", k: "finisz" });
     slots.forEach((sl) => {
       const ex = sl.c ? pickChain(sl.c, sl.v, ctx, used) : pickPattern(sl.p, ctx, used);
       if (!ex || used.has(ex.id)) return;
@@ -364,6 +365,7 @@ function buildPlan(ctx) {
       if (kind === "glowne" && ex.bw && ctx.style === "klas") kind = "wlasne";
       if (kind === "glowne" && ex.eq.length && ex.eq.every((t) => t === "guma")) kind = "pomocnicze";
       if (G.circuit && (kind === "pomocnicze" || kind === "izol")) kind = "obwod";
+      if (ctx.style === "mma" && PRESC[kind + (ctx.level || 1)]) kind = kind + (ctx.level || 1);
       out.push({ ex: ex.id, kind });
     });
     return Object.assign({}, d, { slots: out });
@@ -380,3 +382,175 @@ function cardioPlan(ctx, w) {
 
 // Dostępne ilustracje: m — Rico/Pitbull, k — Atena/Łapka
 const IMG = { m: new Set(["airsquat", "archer", "archerpull", "australian", "bandpulldown", "bandrow", "bench", "benchdip", "bulgarian", "burpee", "bwlunge", "cablepushdown", "cablerow", "calf", "dbbench", "dbext", "dbfloor", "dbpress", "dbrdl", "dbrow", "deadlift", "diamond", "dip", "dragonflag", "elevpike", "glutebridge", "goblet", "hammer", "hipthrust", "hollow", "inclinepush", "kbswing", "latpull", "legcurl", "legpress", "legraise", "lsit", "lsitpull", "machinechest", "negpull", "pike", "pistol", "plank", "pseudoplanche", "pushup", "rowerg", "shrimp", "slbridge", "smithsquat", "stepup", "sumo", "treadmill", "wallhs"]), k: new Set(["abdmachine", "abduction", "airsquat", "archer", "australian", "bandpulldown", "bandrow", "benchdip", "bike", "bulgarian", "burpee", "bwlunge", "cablekick", "cablerow", "dbbench", "dbfloor", "dbpress", "dbrdl", "dbrow", "diamond", "dip", "dragonflag", "elevpike", "facepull", "floor", "glutebridge", "goblet", "hipthrust", "hollow", "inclinepush", "kbswing", "kickback", "knee", "latpull", "legraise", "lsit", "lsitpull", "negpull", "ohp", "pike", "pistol", "plank", "pseudoplanche", "pullup", "pushup", "rdl", "rope", "row", "shrimp", "slbridge", "squat", "stepup", "sumo", "wallhs"]) };
+
+// ---------- v1.4.0: MMA / przygotowanie do MMA (trener Głaz) ----------
+GROUPS.mma = "MMA";
+const MMA = [
+  { id: "mma-stance", name: "Pozycja bojowa i garda", muscles: "Nogi, core, barki — postawa", eq: [], gear: "Bez sprzętu", lvl: 1, presc: P("2 × 1 min", "spokojnie", "30 s"),
+    steps: st(["Stopy", "Stopy na szerokość barków, lewa z przodu (ortodoks), kolana lekko ugięte, ciężar na śródstopiu."], ["Ręce", "Pięści przy policzkach, łokcie przy żebrach, broda schowana."], ["Ruch", "Lekko sprężynuj na nogach i oddychaj nosem — bez napinania barków."]),
+    mistakes: ["Stopy w jednej linii", "Opuszczone ręce", "Broda w górze"], easier: "Trzymanie gardy w miejscu 30 s", harder: "mma-footwork",
+    glaz: "Garda w górę, broda w dół. Z tej pozycji zaczyna się i kończy każdy cios." },
+  { id: "mma-jab", name: "Prosty (jab)", muscles: "Barki, triceps, core", eq: [], gear: "Bez sprzętu", lvl: 1, presc: P("3 rundy × 2 min", "szybko, krótko", "1 min"),
+    steps: st(["Start", "Z gardy wyprostuj przednią rękę po prostej linii do celu."], ["Obrót pięści", "Na końcu obróć pięść knykciami w górę, bark osłania brodę."], ["Powrót", "Wróć tą samą drogą do gardy; tylna ręka cały czas przy brodzie."]),
+    mistakes: ["Opuszczanie ręki przy powrocie", "Pełny wyprost łokcia z „trzaskiem”", "Wychylanie głowy do przodu"], easier: "mma-stance", harder: "mma-combos",
+    glaz: "Jab to Twój dalmierz. Szybko tam i jeszcze szybciej z powrotem." },
+  { id: "mma-cross", name: "Krzyżowy (cross)", muscles: "Klatka, barki, triceps, biodra", eq: [], gear: "Bez sprzętu", lvl: 1, presc: P("3 rundy × 2 min", "z biodra", "1 min"),
+    steps: st(["Wypchnięcie", "Z gardy wypchnij tylną rękę po prostej linii do celu."], ["Biodro", "Obróć biodro i piętę tylnej nogi, ciężar przenieś na przednią nogę."], ["Osłona", "Broda schowana za barkiem, wróć tą samą drogą do gardy."]),
+    mistakes: ["Opuszczona druga ręka", "Cios z barku, bez biodra", "Przesadne przechylenie tułowia"], easier: "mma-jab", harder: "mma-combos",
+    glaz: "Siła idzie z biodra, nie z barku. Obróć piętę tylnej nogi, a druga ręka zostaje przy brodzie!" },
+  { id: "mma-hook", name: "Sierpowy (hak)", muscles: "Barki, skośne brzucha, biodra", eq: [], gear: "Bez sprzętu", lvl: 1, presc: P("2 rundy × 2 min", "krótki łuk", "1 min"),
+    steps: st(["Łokieć", "Unieś łokieć na wysokość pięści, ramię zgięte ok. 90°."], ["Rotacja", "Obróć tułów i przednią stopę — cios rusza z nóg."], ["Powrót", "Krótki łuk, od razu wróć do gardy."]),
+    mistakes: ["Szeroki zamach", "Łokieć poniżej pięści", "Brak obrotu stopy"], easier: "mma-cross", harder: "mma-combos",
+    glaz: "Krótko i ciasno. Szeroki hak widać z drugiego końca sali." },
+  { id: "mma-uppercut", name: "Podbródkowy", muscles: "Nogi, core, barki", eq: [], gear: "Bez sprzętu", lvl: 1, presc: P("2 rundy × 2 min", "z nóg", "1 min"),
+    steps: st(["Obniżenie", "Lekko ugnij kolana i obniż bark po stronie ciosu."], ["Wybicie", "Wybij się z nóg, pięść leci pionowo w górę, wnętrzem do siebie."], ["Powrót", "Krótko — od razu wróć do gardy."]),
+    mistakes: ["Opuszczanie ręki przed ciosem", "Cios z samej ręki", "Za długi ruch"], easier: "mma-cross", harder: "mma-combos",
+    glaz: "Nie zamachuj się z podłogi. Krótko z nóg i pięść wraca do brody." },
+  { id: "mma-combos", name: "Kombinacje ręczne", muscles: "Całe ciało, kondycja", eq: [], gear: "Bez sprzętu", lvl: 1, presc: P("3–5 rund × 2–3 min", "wg wezwań", "1 min"),
+    steps: st(["Numery", "1 — jab, 2 — cross, 3 — hak przednią, 4 — hak tylną, 5 i 6 — podbródkowe."], ["Wezwania", "Timer wywołuje kombinacje: 1-2, 1-2-3, 1-1-2, 1-2-3-2, 1-6-3-2."], ["Rytm", "Po każdej kombinacji krok lub unik i powrót do gardy."]),
+    mistakes: ["Stanie w miejscu", "Opuszczanie gardy między kombinacjami", "Wstrzymywanie oddechu"], easier: "mma-jab", harder: "mma-shadow",
+    glaz: "Słuchaj mnie i bij. Wydech przy każdym ciosie, garda wraca sama." },
+  { id: "mma-shadow", name: "Shadowboxing z obroną", muscles: "Całe ciało, kondycja", eq: [], gear: "Bez sprzętu", lvl: 1, presc: P("3–5 rund × 2–3 min", "płynnie", "1 min"),
+    steps: st(["Ciosy", "Łącz ciosy z krokami w różnych kierunkach."], ["Obrona", "Unik (slip), odchylenie i balans (roll) pod wyobrażonym sierpem."], ["Kontra", "Po każdej obronie od razu kontra 1-2 lub hak."]),
+    mistakes: ["Same ciosy bez obrony", "Zbyt szerokie ruchy", "Patrzenie w podłogę"], easier: "mma-combos", harder: "Rundy z kopnięciami i sprawlami",
+    glaz: "Wyobraź sobie rywala. Bij, schodź z linii, kontruj — i nie zapominaj o nogach." },
+  { id: "mma-dbpunch", name: "Ciosy z hantlami 1–2 kg", muscles: "Barki, triceps, wytrzymałość", eq: ["hantle"], gear: "Lekkie hantle 1–2 kg", lvl: 1, presc: P("3–5 × 30–60 s", "szybko", "45 s"),
+    steps: st(["Uchwyt", "Lekkie hantle w gardzie przy policzkach."], ["Ciosy", "Proste naprzemiennie w szybkim tempie."], ["Kontrola", "Bez pełnego wyprostu łokcia — zatrzymaj tuż przed końcem."]),
+    mistakes: ["Za ciężkie hantle", "Wyprost łokcia do końca", "Opadanie łokci"], easier: "mma-jab", harder: "Dłuższe serie lub szybsze tempo",
+    glaz: "Lekko i szybko. Ciężkie hantle robią wolne ręce, a my chcemy szybkie." },
+  { id: "mma-bandpunch", name: "Ciosy z gumą", muscles: "Klatka, barki, triceps", eq: ["guma"], gear: "Guma oporowa (drążek, framuga)", lvl: 1, presc: P("3–4 × 40 s", "eksplozywnie", "45 s"),
+    steps: st(["Zaczep", "Guma zaczepiona za plecami na wysokości barków, końce w dłoniach."], ["Ciosy", "Proste i krzyżowe przeciw oporowi, z obrotem biodra."], ["Powrót", "Wracaj pod kontrolą do gardy."]),
+    mistakes: ["Guma wyrywa ręce do tyłu", "Brak obrotu biodra", "Za mocna guma"], easier: "Lżejsza guma", harder: "Mocniejsza guma lub dłuższy czas",
+    glaz: "Guma ma Cię ciągnąć do tyłu — Ty masz wygrać ten spór." },
+  { id: "mma-teep", name: "Kopnięcie frontalne (teep)", muscles: "Biodra, czworogłowe, core", eq: [], gear: "Bez sprzętu", lvl: 1, presc: P("3–5 × 10–15 na stronę", "wypchnięcie", "60 s"),
+    steps: st(["Kolano", "Z gardy unieś kolano wysoko przed siebie."], ["Wypchnięcie", "Wypchnij stopę (pięta/śródstopie) na wysokość brzucha."], ["Powrót", "Szybko schowaj nogę i wróć do pozycji."]),
+    mistakes: ["Kopanie bez uniesienia kolana", "Odchylanie się do tyłu", "Opuszczanie rąk"], easier: "Unoszenie kolana bez wypchnięcia", harder: "mma-roundkick",
+    glaz: "Teep to drzwi przed nosem rywala. Kolano wysoko i pchaj biodrem." },
+  { id: "mma-roundkick", name: "Kopnięcie okrężne (low/middle)", muscles: "Biodra, pośladki, core", eq: [], gear: "Bez sprzętu", lvl: 1, presc: P("3–5 × 8–12 na stronę", "obrót bioder", "60 s"),
+    steps: st(["Krok", "Mały krok na skos przednią nogą."], ["Obrót", "Obróć się na śródstopiu nogi stojącej, biodro przechodzi przez cel."], ["Uderzenie", "Uderz piszczelem; ręka po tej samej stronie w dół dla przeciwwagi, druga przy brodzie."]),
+    mistakes: ["Kopanie stopą zamiast piszczelem", "Brak obrotu na stojącej nodze", "Obie ręce w dół"], easier: "mma-teep", harder: "Middle kick z kombinacją 1-2",
+    glaz: "Obróć się na palcach stojącej nogi. Bez obrotu to tylko machanie nogą." },
+  { id: "mma-knee", name: "Kolano proste", muscles: "Biodra, core, czworogłowe", eq: [], gear: "Bez sprzętu", lvl: 1, presc: P("3 × 12 na stronę", "biodro do przodu", "60 s"),
+    steps: st(["Klincz", "Ręce przed sobą jak przy chwycie karku rywala."], ["Przyciągnięcie", "Przyciągnij ręce w dół i jednocześnie pchnij biodro do przodu."], ["Kolano", "Kolano w górę, palce stopy w dół, wróć do gardy."]),
+    mistakes: ["Garbienie się", "Kolano bez biodra", "Odchylanie się do tyłu"], easier: "Unoszenie kolan w marszu", harder: "mma-switchknee",
+    glaz: "Kolano rośnie z biodra. Ręce w dół, biodro w przód — bum!" },
+  { id: "mma-switchknee", name: "Kolana z przeskokiem (switch knees)", muscles: "Biodra, łydki, kondycja", eq: [], gear: "Bez sprzętu", lvl: 2, presc: P("4–5 × 30–45 s", "rytmicznie", "45 s"),
+    steps: st(["Pozycja", "Ręce w klinczu przed sobą."], ["Przeskok", "Zmień nogi w krótkim skoku."], ["Kolano", "Od razu kolano tylną nogą, potem znów przeskok."]),
+    mistakes: ["Lądowanie na piętach", "Brak pracy bioder", "Opuszczone ręce"], easier: "mma-knee", harder: "Dłuższe serie",
+    glaz: "Lekko na palcach. Przeskok, kolano, przeskok, kolano — jak metronom." },
+  { id: "mma-bandkick", name: "Kopnięcia z gumą na kostkach", muscles: "Pośladki, odwodziciele, biodra", eq: ["guma"], gear: "Mini-band na kostkach", lvl: 1, presc: P("3 × 12 na stronę", "wolno", "45 s"),
+    steps: st(["Guma", "Mini-band nad kostkami, garda w górze."], ["Kopnięcie", "Wolne kopnięcia boczne i frontalne przeciw oporowi."], ["Kontrola", "Powrót pod kontrolą, nie pozwól gumie szarpnąć nogą."]),
+    mistakes: ["Szarpanie", "Przechylanie tułowia", "Za mocna guma"], easier: "Bez gumy", harder: "Mocniejsza guma",
+    glaz: "Powoli. Tu budujemy biodra, które potem kopią szybko." },
+  { id: "mma-footwork", name: "Footwork — krok do przodu, tyłu i na boki", muscles: "Łydki, nogi, koordynacja", eq: [], gear: "Taśma na podłodze (opcjonalnie)", lvl: 1, presc: P("3 × 1:00", "lekko na palcach", "30 s"),
+    steps: st(["Zasada", "Pierwsza rusza noga po stronie kierunku — do przodu przednia, do tyłu tylna."], ["Kroki", "Krótkie kroki, stopy nigdy się nie krzyżują."], ["Garda", "Garda cały czas w górze; możesz nakleić na podłodze „X” z taśmy."]),
+    mistakes: ["Krzyżowanie stóp", "Długie, ciężkie kroki", "Opuszczanie gardy"], easier: "mma-stance", harder: "mma-pivot",
+    glaz: "Nogi wygrywają walki. Krótkie kroki i nigdy nie krzyżuj stóp." },
+  { id: "mma-pivot", name: "Pivot i wyjście kątem", muscles: "Nogi, core, koordynacja", eq: [], gear: "Bez sprzętu", lvl: 1, presc: P("3 × 1:00", "płynnie", "30 s"),
+    steps: st(["Obrót", "Obróć się na przedniej stopie o 45–90°, tylna noga zatacza łuk."], ["Kąt", "Od razu krótka kombinacja 1-2 z nowego kąta."], ["Powrót", "Wróć do pozycji wyjściowej i powtórz w drugą stronę."]),
+    mistakes: ["Obrót na pięcie", "Opuszczona garda w trakcie obrotu", "Za szeroki krok"], easier: "mma-footwork", harder: "Pivot po każdej kombinacji",
+    glaz: "Nie cofaj się w linii prostej — zejdź kątem i bij, zanim rywal się obróci." },
+  { id: "mma-rope", name: "Skakanka — boks step", muscles: "Łydki, kondycja, koordynacja", eq: ["skakanka"], gear: "Skakanka (bez skakanki: skipping A w miejscu)", lvl: 1, presc: P("3–5 rund × 2–3 min", "lekko", "1 min"),
+    steps: st(["Rytm", "Lekkie odbicia z nogi na nogę, łokcie przy tułowiu."], ["Nadgarstki", "Skakankę kręcą nadgarstki, nie barki."], ["Warianty", "Podwójne obroty i skrzyżowania (zaawansowani)."]),
+    mistakes: ["Wysokie skoki", "Kręcenie całymi rękami", "Lądowanie na piętach"], easier: "Skipping A w miejscu", harder: "Podwójne obroty",
+    glaz: "Cicho jak kot. Im ciszej lądujesz, tym lepsza praca nóg." },
+  { id: "mma-sprawl", name: "Sprawl", muscles: "Całe ciało, biodra, kondycja", eq: [], gear: "Mata", lvl: 1, presc: P("3–5 × 8–15", "eksplozywnie", "60 s"),
+    steps: st(["Start", "Z gardy opuść ręce na matę."], ["Wyrzut", "Wyrzuć nogi szeroko do tyłu, biodra do podłogi (nie kolana), klatka i głowa w górze."], ["Powrót", "Szybko podciągnij nogi i wstań do gardy."]),
+    mistakes: ["Lądowanie na kolanach", "Biodra wysoko", "Wolny powrót do gardy"], easier: "Sprawl w zwolnionym tempie", harder: "20 sprawli w 60 s",
+    glaz: "Rywal łapie nogi? Biodra w matę i już go nie ma. Szybko w górę!" },
+  { id: "mma-shoot", name: "Penetration step (wejście w nogi)", muscles: "Nogi, pośladki, core", eq: [], gear: "Mata", lvl: 1, presc: P("3–5 × 6–10 na stronę", "nisko, prosto", "60 s"),
+    steps: st(["Poziom", "Obniż poziom, uginając kolana — plecy proste, głowa w górze."], ["Krok", "Długi krok przednią nogą, tylne kolano prowadzi w stronę maty."], ["Powrót", "Wstań i wróć do gardy."]),
+    mistakes: ["Pochylanie się w pasie", "Patrzenie w dół", "Uderzanie kolanem w matę"], easier: "Obniżanie poziomu bez kroku", harder: "Wejście + wstanie i 1-2",
+    glaz: "Obniżasz poziom nogami, nie plecami. Głowa do góry, jakbyś patrzył rywalowi w oczy." },
+  { id: "mma-standup", name: "Wstawanie techniczne (technical stand-up)", muscles: "Core, barki, biodra", eq: [], gear: "Mata", lvl: 1, presc: P("3 × 6 na stronę", "kontrolowanie", "45 s"),
+    steps: st(["Siad", "Siad na macie, ręka podparta za sobą, druga osłania głowę."], ["Biodra", "Unieś biodra, przełóż nogę pod sobą do tyłu."], ["Garda", "Wstań do gardy, cały czas z osłoną głowy."]),
+    mistakes: ["Wstawanie przodem do rywala", "Brak osłony głowy", "Opieranie się na obu rękach"], easier: "Ruch w zwolnionym tempie", harder: "Wstanie + od razu 1-2",
+    glaz: "Na ziemi nie zostajemy. Ręka chroni głowę, biodra w górę i do gardy." },
+  { id: "mma-burpee12", name: "Burpee z kombinacją 1-2", muscles: "Całe ciało, kondycja", eq: [], gear: "Bez sprzętu", lvl: 1, presc: P("3–5 × 8–15", "dynamicznie", "60 s"),
+    steps: st(["Burpee", "Przysiad, dłonie na podłogę, nogi do deski."], ["Powrót", "Nogi do rąk i wstań do gardy."], ["1-2", "Od razu szybki jab i cross, potem kolejne powtórzenie."]),
+    mistakes: ["Opadające biodra w desce", "Ciosy bez gardy", "Wolne wstawanie"], easier: "Burpee bez wyskoku", harder: "Burpee + 1-2-3-2",
+    glaz: "Zmęczony? Wtedy garda jest najważniejsza. Wstajesz i od razu 1-2!" },
+  { id: "mma-circuit", name: "Obwód „Klatka”", muscles: "Całe ciało, kondycja", eq: [], gear: "Bez sprzętu", lvl: 1, presc: P("3–5 rund", "30 s każde ćwiczenie", "1 min"),
+    steps: st(["Kolejność", "Po 30 s: kombinacje, sprawl, kolana, mountain climbers, deska z dotykaniem barków."], ["Runda", "5 ćwiczeń bez przerwy = 1 runda, potem 1 min przerwy."], ["Tempo", "Równe tempo przez całą rundę — jak w walce."]),
+    mistakes: ["Za szybki start", "Biodra wysoko w mountain climbers", "Pomijanie gardy w kombinacjach"], easier: "Po 20 s każde ćwiczenie", harder: "Dodatkowa runda",
+    glaz: "Pięć ćwiczeń, jedna runda, zero wymówek. Na końcu ma boleć — i dobrze." },
+  { id: "mma-core", name: "Brzuch fightera", alias: "hollow", muscles: "Brzuch, skośne, zginacze bioder", eq: [], gear: "Mata", lvl: 1, presc: P("3 obwody × 30 s / ćw.", "napięty brzuch", "30 s"),
+    steps: st(["Ćwiczenia", "Russian twist, hollow hold, unoszenie nóg i „sit-out”."], ["Obwód", "Po 30 s każde ćwiczenie, jedno po drugim."], ["Oddech", "Krótki wydech przy każdym ruchu — jak przy ciosie."]),
+    mistakes: ["Wygięte lędźwie", "Szarpanie głową", "Wstrzymywanie oddechu"], easier: "plank", harder: "legraise",
+    glaz: "Brzuch to Twoja zbroja. Napinaj go tak, jakby ktoś zaraz miał w niego trafić." },
+];
+MMA.forEach((x) => { x.mma = true; x.group = x.group || "mma"; x.cal = false; x.media = {}; EX.push(x); });
+EX.forEach((x) => { if (x.mma && x.eq.length === 0) x.bw = true; });
+
+Object.assign(PRESC, {
+  tech1: { sets: ["3 × 8 na stronę", "3 × 10 na stronę", "4 × 10 na stronę", "3 × 12 na stronę"], rest: "60 s", tempo: "technika, pełna kontrola" },
+  tech2: { sets: ["4 × 10 na stronę", "4 × 12 na stronę", "5 × 12 na stronę", "4 × 12 na stronę"], rest: "60 s", tempo: "szybko, ale czysto" },
+  tech3: { sets: ["5 × 12 na stronę", "5 × 15 na stronę", "6 × 15 na stronę", "5 × 15 na stronę"], rest: "45–60 s", tempo: "eksplozywnie, powrót do gardy" },
+  tczas1: { sets: ["3 × 45 s", "3 × 60 s", "4 × 60 s", "3 × 60 s"], rest: "30–45 s", tempo: "lekko na palcach" },
+  tczas2: { sets: ["3 × 60 s", "4 × 60 s", "4 × 75 s", "4 × 60 s"], rest: "30–45 s", tempo: "szybko, czysto" },
+  tczas3: { sets: ["4 × 60 s", "5 × 60 s", "5 × 75 s", "5 × 60 s"], rest: "30 s", tempo: "tempo walki" },
+  wyb1: { sets: ["3 × 8", "3 × 10", "4 × 10", "3 × 12"], rest: "60–90 s", tempo: "eksplozywnie" },
+  wyb2: { sets: ["4 × 10", "4 × 12", "5 × 12", "4 × 12"], rest: "60–90 s", tempo: "eksplozywnie" },
+  wyb3: { sets: ["5 × 12", "5 × 15", "6 × 15", "5 × 15"], rest: "60 s", tempo: "eksplozywnie" },
+  sila1: { sets: ["3 × 10", "3 × 10", "4 × 8", "3 × 8"], rest: "2 min", tempo: "2–0–X (dynamicznie w górę)" },
+  sila2: { sets: ["4 × 8", "4 × 6", "5 × 5", "4 × 5"], rest: "2–3 min", tempo: "2–0–X (dynamicznie w górę)" },
+  sila3: { sets: ["4 × 5", "5 × 5", "5 × 3", "4 × 3"], rest: "2–3 min", tempo: "2–0–X (dynamicznie w górę)" },
+  core1: { sets: ["3 rundy × 30 s", "3 rundy × 30 s", "3 rundy × 40 s", "3 rundy × 30 s"], rest: "30 s", tempo: "napięty brzuch" },
+  core2: { sets: ["3 rundy × 40 s", "4 rundy × 40 s", "4 rundy × 45 s", "3 rundy × 40 s"], rest: "30 s", tempo: "napięty brzuch" },
+  core3: { sets: ["4 rundy × 45 s", "4 rundy × 60 s", "5 rund × 45 s", "4 rundy × 45 s"], rest: "30 s", tempo: "napięty brzuch" },
+  runda1: { sets: ["3 rundy × 2:00 / 1:00", "4 rundy × 2:00 / 1:00", "4 rundy × 2:00 / 0:45", "4 rundy × 2:00 / 1:00"], rest: "1:00 między rundami", tempo: "wg wezwań Głaza" },
+  runda2: { sets: ["4 rundy × 3:00 / 1:00", "5 rund × 3:00 / 1:00", "5 rund × 3:00 / 0:45", "5 rund × 3:00 / 1:00"], rest: "1:00 między rundami", tempo: "wg wezwań Głaza" },
+  runda3: { sets: ["5 rund × 3:00 / 1:00", "6 rund × 3:00 / 1:00", "6 rund × 3:00 / 0:45", "5 rund × 5:00 / 1:00"], rest: "1:00 między rundami", tempo: "wg wezwań Głaza" },
+  klatka1: { sets: ["3 rundy × 2:30 / 1:00", "3 rundy × 2:30 / 1:00", "4 rundy × 2:30 / 0:45", "3 rundy × 2:30 / 1:00"], rest: "1:00 między rundami", tempo: "30 s każde ćwiczenie" },
+  klatka2: { sets: ["4 rundy × 2:30 / 1:00", "5 rund × 2:30 / 1:00", "5 rund × 2:30 / 0:45", "4 rundy × 2:30 / 1:00"], rest: "1:00 między rundami", tempo: "30 s każde ćwiczenie" },
+  klatka3: { sets: ["5 rund × 2:30 / 1:00", "6 rund × 2:30 / 1:00", "6 rund × 2:30 / 0:45", "5 rund × 2:30 / 1:00"], rest: "1:00 między rundami", tempo: "30 s każde ćwiczenie" },
+  gas1: { sets: ["6 min: 30 s pracy / 30 s przerwy", "8 min: 30 s / 30 s", "10 min: 30 s / 30 s", "6 min: 30 s / 30 s"], rest: "—", tempo: "mocno / lekko" },
+  gas2: { sets: ["8 min: 30 s pracy / 30 s przerwy", "10 min: 30 s / 30 s", "10 min: 40 s / 20 s", "8 min: 30 s / 30 s"], rest: "—", tempo: "mocno / lekko" },
+  gas3: { sets: ["10 min: 30 s pracy / 30 s przerwy", "12 min: 30 s / 30 s", "12 min: 40 s / 20 s", "10 min: 40 s / 20 s"], rest: "—", tempo: "mocno / lekko" },
+});
+[1, 2, 3].forEach((l) => Object.assign(KIND_LABEL, { ["tech" + l]: "Technika", ["tczas" + l]: "Na czas", ["wyb" + l]: "Eksplozywność", ["sila" + l]: "Siła", ["core" + l]: "Brzuch", ["runda" + l]: "Rundy", ["klatka" + l]: "Obwód rund", ["gas" + l]: "Interwały" }));
+const MMA_WEEK_NOTE = [
+  "Tydzień 1 — technika. Wolne tempo, czysta forma, ok. 70% intensywności. Garda zawsze w górze.",
+  "Tydzień 2 — +1 runda w bloku głównym i +1 seria w sile. Pilnuj oddechu przy każdym ciosie.",
+  "Tydzień 3 — tempo: krótsze przerwy (45 s), kombinacje 4–6 ciosów, więcej sprawli.",
+  "Tydzień 4 — „tydzień walki”: rundy pełnej długości z Twojego poziomu, potem 3–4 dni lżej i nowy cykl.",
+];
+const MMA_MIN = { 1: "35–45", 2: "45–60", 3: "60–75" };
+const MMA_MOB = [
+  ["Mobilność bioder 90/90 — 3 min", "Siad 90/90, przenoś kolana z boku na bok, tułów prosty."],
+  ["Głęboki przysiad z rotacją — 2 × 8", "W dole przysiadu unieś rękę do sufitu, obracając klatkę."],
+  ["Otwieranie odcinka piersiowego na boku — 2 × 10 na stronę", "Leżenie na boku, kolana razem, otwieraj rękę jak książkę."],
+  ["Kostki przy ścianie — 2 × 10 na nogę", "Kolano do ściany bez odrywania pięty."],
+  ["Rozciąganie zginaczy biodra — 2 × 45 s na stronę", "Klęk wykroczny, pośladek napięty — ważne przy kopnięciach."],
+  ["Szyja — delikatnie, 1 min", "Powolne skłony i rotacje, bez mostków zapaśniczych."],
+  ["Oddech — 3 min", "Wdech nosem 4 s, wydech 6 s, w leżeniu na plecach."],
+];
+// Wezwania Głaza podczas rund (losowane co 4–8 s)
+const MMA_CALLS = {
+  1: ["1-2!", "Jab!", "1-2-3!", "1-1-2!", "Garda!", "Krok i jab!", "Unik!", "Jab, cross!"],
+  2: ["1-2-hak!", "1-2-3-2!", "1-6-3-2!", "Unik i kontra!", "Sprawl!", "Kopnięcie!", "Kolano!", "Teep!"],
+  3: ["1-2-3, low kick!", "Teep, 1-2!", "Sprawl i 1-2!", "Pivot, 1-2!", "Wejście w nogi!", "Kolano, 1-2!", "Podwójny jab, cross!"],
+  rope: ["Boks step!", "Szybciej!", "Lekko na palcach!", "Podwójne!", "Oddychaj!", "Równe tempo!"],
+  klatka: ["Kombinacje!", "Sprawl!", "Kolana!", "Mountain climbers!", "Deska z dotykaniem barków!"],
+};
+Object.assign(CAND, {
+  mfoot: [["mma-footwork"], ["mma-footwork"]], mpivot: [["mma-pivot"], ["mma-pivot"]], mcombo: [["mma-combos"], ["mma-combos"]], mshadow: [["mma-shadow"], ["mma-shadow"]],
+  mpres: [["mma-dbpunch", "mma-bandpunch", "mma-uppercut"], ["mma-dbpunch", "mma-bandpunch", "mma-uppercut"]], mcore: [["mma-core"], ["mma-core"]],
+  msq: [["squat", "goblet", "legpress"], ["squat", "goblet", "airsquat"]], mhinge: [["rdl", "dbrdl"], ["rdl", "dbrdl", "kbswing", "slbridge"]],
+  mpull: [["pullup", "latpull", "negpull"], ["pullup", "negpull", "bandpulldown", "australian"]], mpush: [["pushup"], ["pushup"]],
+  mcore2: [["legraise", "knee", "hollow"], ["legraise", "knee", "hollow", "plank"]],
+  mteep: [["mma-teep"], ["mma-teep"]], mround: [["mma-roundkick"], ["mma-roundkick"]], mknee: [["mma-knee"], ["mma-knee"]], mswitch: [["mma-switchknee"], ["mma-switchknee"]],
+  mbandkick: [["mma-bandkick"], ["mma-bandkick"]], msprawl: [["mma-sprawl"], ["mma-sprawl"]], mshoot: [["mma-shoot"], ["mma-shoot"]], mstandup: [["mma-standup"], ["mma-standup"]],
+  mburpee: [["mma-burpee12"], ["mma-burpee12"]], mrope: [["mma-rope", "mma-shadow"], ["mma-rope", "mma-shadow"]],
+  mgas: [["bike", "rowerg", "treadmill", "burpee"], ["bike", "burpee"]], mcirc: [["mma-circuit"], ["mma-circuit"]],
+});
+const MMA_TPL = () => [
+  T("Pn", "Poniedziałek", "Uderzenia + praca nóg", "trening", [s("mfoot", "tczas"), s("mpivot", "tczas"), s("mcombo", "runda"), s("mshadow", "runda"), s("mpres", "tczas"), s("mcore", "core")]),
+  T("Wt", "Wtorek", "Siła dla fightera", "trening", [s("msq", "sila"), s("mhinge", "sila"), s("mpull", "sila"), s("mpush", "wyb"), s("mcore2", "brzuch")]),
+  Object.assign(T("Śr", "Środa", "Mobilność i regeneracja", "odpoczynek"), { mob: true }),
+  T("Cz", "Czwartek", "Kopnięcia, kolana, obrona", "trening", [s("mteep", "tech"), s("mround", "tech"), s("mknee", "tech"), s("mswitch", "tczas"), s("mbandkick", "tech"), s("mshadow", "runda"), s("msprawl", "wyb")]),
+  T("Pt", "Piątek", "Eksplozywność + obalenia", "trening", [s("mburpee", "wyb"), s("mshoot", "tech"), s("msprawl", "wyb"), s("mstandup", "tech"), s("mcore", "core")]),
+  T("So", "Sobota", "Kondycja (Gas tank)", "trening", [s("mrope", "runda"), s("mgas", "gas"), s("mcirc", "klatka")]),
+  T("Nd", "Niedziela", "Odpoczynek", "odpoczynek"),
+];
+TPL.m.mma = MMA_TPL(); TPL.k.mma = MMA_TPL();

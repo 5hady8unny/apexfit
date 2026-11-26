@@ -335,6 +335,7 @@
     rico: ["Orus", "deep, confident, warm and motivating male gym coach; steady, strong delivery"],
     pitbull: ["Algenib", "gruff, low, tough-but-kind male coach with a slightly raspy voice; calm and slow"],
     zajac: ["Fenrir", "very energetic, fast, cheerful and excitable young male; bubbly and quick"],
+    glaz: ["Charon", "low, calm, steady male MMA coach with dry humor; firm, confident and encouraging"],
     atena: ["Despina", "calm, composed, elegant and smooth female; measured, graceful pace"],
     lapka: ["Zephyr", "bright, playful and upbeat young female; light, smiling, a bit teasing"],
     marta: ["Gacrux", "warm, mature, caring female, like a kind older sister or mother; soft and reassuring"],
