@@ -6,13 +6,14 @@
   const STORE_KEY = "trening-w-domu:v1", LOG_KEY = "trening-w-domu:log", WK_KEY = "trening-w-domu:sesja";
   const PROF_DEF = { m: { goal: "masa", weight: "80", kf: "34", pf: "2.0" }, k: { goal: "k_odch", weight: "62", kf: "25", pf: "2.0" } };
   const defaults = { week: 1, day: todayIndex(), weight: "80", kf: "34", pf: "2.0", nWeek: 1, nDay: todayIndex(), nTab: "menu", goal: "masa", grp: "wszystko", onlyAv: false, bought: {},
-    sex: "m", style: "klas", loc: "dom", equip: Object.assign({}, HOME_DEFAULT), level: 1, prof: {}, kcalMode: { m: "auto", k: "auto" }, kcalManual: {} };
+    sex: "m", style: "klas", loc: "dom", equip: Object.assign({}, HOME_DEFAULT), level: 1, prof: {}, kcalMode: { m: "auto", k: "auto" }, kcalManual: {}, mmaMode: "solo" };
   let S = Object.assign({}, defaults, load(STORE_KEY));
   S.equip = Object.assign({}, HOME_DEFAULT, S.equip || {});
   if (!["m", "k"].includes(S.sex)) S.sex = "m";
   if (!["klas", "kal", "mma"].includes(S.style)) S.style = "klas";
   if (!["dom", "silownia"].includes(S.loc)) S.loc = "dom";
   if (![1, 2, 3].includes(S.level)) S.level = 1;
+  if (!["solo", "p"].includes(S.mmaMode)) S.mmaMode = "solo";
   if (!(S.day >= 0 && S.day < 7)) S.day = todayIndex();
   S.kcalMode = Object.assign({ m: "auto", k: "auto" }, S.kcalMode || {});
   S.kcalManual = Object.assign({}, S.kcalManual || {});
@@ -74,17 +75,28 @@
   // Animacje ćwiczeń: zapętlone MP4 (jak GIF) — bez dźwięku, bez kontrolek
   const VIDS = (typeof EXVID !== "undefined") ? EXVID : { m: new Set(), k: new Set() };
   // v1.4.0: filmy MMA (Głaz) — wspólne dla obu płci; alias = ćwiczenie korzysta z filmu innego ćwiczenia
-  const MMAV = VIDS.mma || new Set();
-  const isMmaV = (ex) => !!ex && MMAV.has(ex.id);
+  // v1.4.1: MMA v2 — tylko klipy zatwierdzone w przeglądzie; tryb Samemu / Z partnerem; reszta = plansza + „Animacja 3D wkrótce”
+  const MMAV = VIDS.mma || new Set(), MMAP = VIDS.mmaP || new Set();
+  const BUILD = window.APEX_BUILD || { pack: "local" };
+  const PACK_URL = "https://5hady8unny.github.io/apexfit/", PACK_CACHE = "apexfit-pack-v1";
+  const isMma = (ex) => !!ex && (ex.group === "mma" || /^mma-/.test(ex.id));
+  const mmaHasP = (ex) => !!ex && MMAP.has(ex.id + "-p");
+  function mmaClip(ex) {
+    if (S.mmaMode === "p" && mmaHasP(ex)) { const f = `video/ex/${ex.id}-p.mp4`, rem = BUILD.pack === "remote"; return { src: rem ? PACK_URL + f : f, poster: `img/ex/${ex.id}-p.webp`, pack: rem ? f : "", partner: true }; }
+    if (MMAV.has(ex.id)) return { src: `video/ex/${ex.id}.mp4`, poster: `img/ex/${ex.id}.webp` };
+    return null;
+  }
+  const isMmaV = (ex) => isMma(ex) && !!mmaClip(ex);
+  const mmaPoster = (ex) => { const c = mmaClip(ex); if (c) return c.poster; return (typeof MMA_V2 !== "undefined" && MMA_V2.includes(ex.id)) ? `img/ex/${ex.id}.webp` : "img/ex/mma-stance.webp"; };
   const mediaEx = (ex) => (ex && ex.alias && exByIdStrict(ex.alias)) || ex;
   function vidSrc(ex) {
-    if (isMmaV(ex)) return { src: `video/ex/${ex.id}.mp4`, poster: `img/ex/${ex.id}.webp` };
+    if (isMma(ex)) return mmaClip(ex);
     ex = mediaEx(ex);
     if (VIDS[S.sex] && VIDS[S.sex].has(ex.id)) return { src: `video/ex/${ex.id}-${S.sex}.mp4`, poster: still(ex, S.sex) };
     if (S.sex === "m" && ex.video) return { src: `video/${ex.video}.mp4`, poster: `img/${ex.video}.jpg` };
     return null;
   }
-  const loopVideo = (v, ex, cls) => `<video class="${cls || ""}" autoplay muted loop playsinline disablepictureinpicture preload="metadata" poster="${v.poster}" aria-label="${esc(altOf(ex))}"><source src="${v.src}" type="video/mp4"></video>`;
+  const loopVideo = (v, ex, cls) => `<video class="${cls || ""}"${v.pack ? ` data-pack="${v.pack}"` : ""} autoplay muted loop playsinline disablepictureinpicture preload="metadata" poster="${v.poster}" aria-label="${esc(altOf(ex))}"><source src="${v.src}" type="video/mp4"></video>`;
   // v1.3.8: nowe filmy — Zając (m), Marta i Oliwka (k); opis dla czytników ekranu musi pasować do postaci na filmie
   const NEWCHAR = {
     m: new Set("airsquat pushup negpull deadlift dbpress hammer dip hollow bwlunge kbswing goblet plank pike calf burpee dbrow bench legraise".split(" ")),
@@ -94,10 +106,10 @@
     if (S.sex === "m") return NEWCHAR.m.has(ex.id) ? "Zając" : "";
     return NEWCHAR.k.oliwka.has(ex.id) ? "Oliwka" : NEWCHAR.k.marta.has(ex.id) ? "Marta" : "";
   }
-  const altOf = (ex) => { if (isMmaV(ex)) return `${ex.name} — Głaz pokazuje ćwiczenie`; ex = mediaEx(ex); const c = newChar(ex); return c ? `${ex.name} — ${c} pokazuje ćwiczenie` : (ex.alt || `${ex.name} — ilustracja ćwiczenia`); };
+  const altOf = (ex) => { if (isMma(ex)) { const c = mmaClip(ex); return c ? `${ex.name} — Głaz pokazuje ćwiczenie${c.partner ? " z partnerem" : ""}` : `${ex.name} — plansza ćwiczenia (animacja 3D wkrótce)`; } ex = mediaEx(ex); const c = newChar(ex); return c ? `${ex.name} — ${c} pokazuje ćwiczenie` : (ex.alt || `${ex.name} — ilustracja ćwiczenia`); };
   function still(ex, who) { return `img/ex/${ex.id}-${who}.webp`; }
   function stillSrc(ex) {
-    if (isMmaV(ex)) return `img/ex/${ex.id}.webp`;
+    if (isMma(ex)) return mmaPoster(ex);
     ex = mediaEx(ex);
     if (S.sex === "k" && IMG.k.has(ex.id)) return still(ex, "k");
     if (IMG.m.has(ex.id)) return still(ex, "m");
@@ -105,7 +117,7 @@
     return still(ex, "k");
   }
   function thumbSrc(ex) {
-    if (isMmaV(ex)) return `img/ex/${ex.id}.webp`;
+    if (isMma(ex)) return mmaPoster(ex);
     ex = mediaEx(ex);
     if (S.sex === "k" && IMG.k.has(ex.id)) return still(ex, "k");
     if (ex.video) return `img/${ex.video}.jpg`;
@@ -114,13 +126,13 @@
   }
   // cls: "cover" (miniatury) lub "contain" (pełny ekran — bez przycinania głowy i stóp)
   function media(ex, cls) {
-    if (isMmaV(ex)) return loopVideo(vidSrc(ex), ex, `${cls || ""} mma-v`);
+    if (isMma(ex)) { const c = mmaClip(ex); return c ? loopVideo(c, ex, `${cls || ""} mma-v`) : `<img class="${cls || ""} mma-still" src="${mmaPoster(ex)}" alt="${esc(altOf(ex))}" width="480" height="640">`; }
     ex = mediaEx(ex);
     const v = S.sex === "k" && IMG.k.has(ex.id) && !(VIDS.k && VIDS.k.has(ex.id)) ? null : vidSrc(ex);
     if (v) return loopVideo(v, ex, cls);
     return `<img class="${cls || ""}" src="${stillSrc(ex)}" alt="${esc(altOf(ex))}" width="480" height="848">`;
   }
-  const hasMedia = (ex) => isMmaV(ex) ? true : ex.alias ? hasMedia(mediaEx(ex)) : S.sex === "k" ? IMG.k.has(ex.id) : (!!ex.video || IMG.m.has(ex.id));
+  const hasMedia = (ex) => isMma(ex) ? true : ex.alias ? hasMedia(mediaEx(ex)) : S.sex === "k" ? IMG.k.has(ex.id) : (!!ex.video || IMG.m.has(ex.id));
   const ctx = () => ({ sex: S.sex, style: S.style, gym: S.loc === "silownia", have: haveFor(S.loc, S.equip), level: S.level, goal: S.goal });
   const plan = () => { fixGoal(); return buildPlan(ctx()); };
   const SEX_L = { m: "Mężczyźni", k: "Kobiety" }, STYLE_L = { klas: "Klasyczny", kal: "Kalistenika", mma: "MMA" }, LOC_L = { dom: "Dom", silownia: "Siłownia" };
@@ -289,6 +301,11 @@
 
   // ---------- Trening: dane dnia ----------
   function warmItems() {
+    if (typeof WARM2 !== "undefined" && WARM2[S.style]) {
+      const W = WARM2[S.style], it = W.items.slice();
+      if (S.style === "mma" && S.mmaMode === "p" && W.partner) it.splice(6, W.partner.length, ...W.partner);
+      return it.map(([f, t, d, h, c]) => [`${t} — ${d}`, `${f} · ${h}`, c]);
+    }
     const have = haveFor(S.loc, S.equip);
     if (S.style === "mma") return [
       have.skakanka ? ["Skakanka — 3 × 2:00", "Boks step, lekko na palcach, 30 s przerwy."] : ["Pajacyki i skipping A — 3 × 1:00", "Spokojny rytm, 30 s przerwy."],
@@ -303,7 +320,9 @@
       ["Serie wstępne", "2–3 lżejsze serie pierwszego ćwiczenia (50% i 75% ciężaru roboczego)."],
     ];
   }
-  const warmList = () => `<ol class="steps">${warmItems().map(([t, d]) => `<li><div><strong>${esc(t)}</strong><span>${esc(d)}</span></div></li>`).join("")}</ol>`;
+  const warmMin = () => (typeof WARM2 !== "undefined" && WARM2[S.style]) ? WARM2[S.style].min : S.style === "mma" ? 8 : 12;
+  const warmWho = () => (typeof WARM2 !== "undefined" && WARM2[S.style]) ? WARM2[S.style].who : "";
+  const warmList = () => `<ol class="steps warm2">${warmItems().map(([t, d, c]) => `<li${c ? ' class="has-clip"' : ""}><div><strong>${esc(t)}</strong><span>${esc(d)}</span></div>${c ? `<video class="warm-v" autoplay muted loop playsinline disablepictureinpicture preload="metadata" poster="img/warm/${c}.webp" aria-label="${esc(t)} — film"><source src="video/warm/${c}.mp4" type="video/mp4"></video>` : ""}</li>`).join("")}</ol>${warmWho() ? `<p class="caption warm-who">Rozgrzewkę prowadzi ${esc(warmWho())}${S.style === "mma" && S.mmaMode === "p" ? " · wersja z partnerem" : ""}.</p>` : ""}`;
   // "3 × 10", "4 × 6–8", "3 rundy × 12–15", "3 × 15–20 s"
   function parseSets(txt) {
     const m = /^(\d+)\s*(rundy|rund)?\s*×\s*(.+)$/.exec(txt || "");
@@ -535,7 +554,9 @@
     if (S.style === "mma") {
       const w = S.week - 1;
       const days = P.map((d, i) => `<a class="row" href="#trening/dzien/${i}" data-day="${i}"><span class="ric emo">${MMA_IC[d.short] || "•"}</span><span class="rtx"><b>${esc(d.full)}${i === td ? ' <span class="badge">dziś</span>' : ""}</b><small>${mmaDaySub(d, w)}</small></span><span class="rchev">${I.chev}</span></a>`).join("");
-      return screen("Plan MMA", `${timerCard()}
+      return screen("Plan MMA", `<a class="tile asg-tile wide" href="#trening/asystent"><img src="img/asst/glaz-neutral.webp" alt="" width="48" height="48"><span class="rtx"><b>Asystent Głaza <span class="badge new">Nowość</span></b><small>Pilnuje planu, rozgrzewki i techniki</small></span></a>
+        <div class="mma-mode-pick"><h2 class="sub">Tryb treningu</h2>${mmaModeSeg()}<p class="caption">${S.mmaMode === "p" ? "Z partnerem: Rico, Pitbull lub Zając — opisy i filmy w wersji z partnerem." : "Samemu: shadow, worek i drille solo."}</p></div>
+        ${timerCard()}
         <div class="week-pick">${seg("week", weekOpts(), S.week, "weeks")}<p class="caption">${esc(weekNote(w))}</p></div>
         ${group(`Tydzień ${S.week}: wybierz dzień`, days)}
         ${group("Plan", rowLink("#trening/styl", I.dumbbell, "Styl i poziom", `MMA · ${esc(LVL[S.level].toLowerCase())} · ok. ${MMA_MIN[S.level]} min`) + rowLink("#trening/progresja", I.chart, "Progresja w miesiącu", "Rundy, serie i przerwy w tygodniach 1–4") + rowLink("#trening/plan", I.cal, "Plan tygodnia", "Wszystkie sesje od poniedziałku do niedzieli"))}
@@ -559,7 +580,7 @@
         <div class="ex-rows">${d.slots.map((s, i) => { const ex = exById(s.ex), p = PRESC[s.kind];
           return `<a class="ex-row" href="#cwiczenia/${ex.id}"><img src="${thumbSrc(ex)}" alt="" loading="lazy" width="480" height="848"><span class="rtx"><b><span class="num">${i + 1}</span>${esc(ex.name)}</b>
             <small>${esc(p.sets[w])} · przerwa ${esc(p.rest)}</small><span class="badges"><span class="badge${s.kind === "glowne" ? "" : " alt"}">${KIND_LABEL[s.kind]}</span>${S.style === "kal" ? ` <span class="badge alt">Poziom ${ex.lvl}</span>` : ""}${isRoundKind(s.kind) || isGasKind(s.kind) ? ` <span class="badge">${I.timer} timer</span>` : ""}</span></span><span class="rchev">${I.chev}</span></a>`; }).join("")}</div>
-        <details class="card fold"><summary>Rozgrzewka (ok. ${S.style === "mma" ? 8 : 12} min)</summary>${warmList()}</details>`;
+        <details class="card fold"><summary>Rozgrzewka (ok. ${warmMin()} min)</summary>${warmList()}</details>`;
     } else if (d.type === "cardio") {
       const cp = cardioPlan(ctx(), w), have = haveFor(S.loc, S.equip);
       body = `<section class="card"><ol class="steps"><li><div><strong>${esc(cp.text)}</strong><span>Intensywność umiarkowana: możesz swobodnie mówić.</span></div></li>
@@ -633,6 +654,53 @@
     return H.length ? `<ul class="hist">${H.map((h) => `<li><b>${esc(fmtDate(h.t))}</b><span>${h.sets.map(fmtSet).map(esc).join(" · ")}</span></li>`).join("")}</ul>`
       : `<p class="caption" style="margin:0">Brak zapisów. Podczas treningu wpisz ciężar i powtórzenia — pojawią się tutaj.</p>`;
   }
+  function mmaModeSeg() { return seg("mmaMode", [{ value: "solo", label: "Samemu" }, { value: "p", label: "Z partnerem" }], S.mmaMode, "mma-mode"); }
+  function mmaModeHtml(ex) {
+    const pw = ex.partner && ex.partner.who && typeof PARTNER_L !== "undefined" ? PARTNER_L[ex.partner.who] : "Rico/Pitbull/Zając";
+    const p = S.mmaMode === "p", c = mmaClip(ex);
+    const note = !c ? "Animacja 3D tej techniki jest w przygotowaniu — do tego czasu ćwicz według opisu poniżej." : p && !c.partner ? "Film z partnerem wkrótce — poniżej film w wersji solo." : "";
+    return `<div class="mma-mode-box">${mmaModeSeg()}
+      ${ex.solo || ex.partner ? `<div class="mode-txt"><b>${p ? `Z partnerem (${esc(pw)})` : "Samemu"}</b><p>${esc(p ? (ex.partner && ex.partner.text) || "Ćwicz z partnerem w tempie 50%." : ex.solo || "Ćwicz solo przed lustrem, technicznie.")}</p></div>` : ""}
+      ${note ? `<p class="caption b3d-note">${esc(note)}</p>` : ""}</div>`;
+  }
+  function viewAssistant() {
+    const P = plan(), td = todayIndex(), d = P[td], w = S.week - 1, mma = S.style === "mma";
+    const rows = d && d.type === "trening" ? `<div class="ex-rows">${d.slots.map((sl, i) => { const ex = exById(sl.ex); return `<a class="ex-row" href="#cwiczenia/${ex.id}"><img src="${thumbSrc(ex)}" alt="" loading="lazy" width="480" height="848"><span class="rtx"><b><span class="num">${i + 1}</span>${esc(ex.name)}</b><small>${isMma(ex) ? (isMmaV(ex) ? "Film · Głaz" : "Animacja 3D wkrótce") : esc(eqText(ex))}</small></span><span class="rchev">${I.chev}</span></a>`; }).join("")}</div>
+        <a class="btn-primary big" href="#trening/sesja/${td}" data-start>${I.play}<span>Start treningu</span></a>` : `<p class="caption">Dziś: ${esc(d ? d.name : "odpoczynek")}. Zregeneruj się — jutro wracamy do pracy.</p>`;
+    return screen("Asystent Głaza", `<section class="card asg-hero"><img src="img/asst/asystent-glaz.jpg" alt="Głaz — trener MMA" width="480" height="640" loading="lazy"><div><h2>Asystent Głaza</h2><p>Pilnuje planu, rozgrzewki i techniki — online.</p>
+        <button type="button" class="btn-primary" data-trainer="glaz" data-trainer-chat>Porozmawiaj z Głazem</button></div></section>
+      ${mma ? `<h2 class="sub">Jak dziś trenujesz?</h2>${mmaModeSeg()}` : `<p class="note">Plan MMA włączysz w <a href="#trening/styl">Styl i poziom</a>. Głaz pomoże też przy innych stylach.</p>`}
+      <h2 class="sub">Plan na dziś · ${esc(DAYS[td].full)}, tydzień ${S.week}</h2>${rows}
+      <details class="card fold"><summary>Rozgrzewka (ok. ${warmMin()} min)</summary>${warmList()}</details>
+      <p class="caption center">Filmy technik pochodzą z zatwierdzonych nagrań. Techniki oznaczone „Animacja 3D wkrótce” mają na razie planszę i opis.</p>`, { back: "#trening", eyebrow: mma ? `MMA · ${esc(LVL[S.level].toLowerCase())} · tydzień ${w + 1}` : "Asystent" });
+  }
+  function packFiles() { return [...MMAP].map((id) => `video/ex/${id}.mp4`); }
+  function viewPack() {
+    const n = MMAP.size;
+    return screen("Pakiet wideo", `<section class="card"><h2>Filmy „Z partnerem”</h2><p class="caption">W wersji standardowej filmy MMA z partnerem (${n}) są odtwarzane z internetu. Pobierz pakiet (ok. 2,7 MB), aby działały offline. Wersja HQ ma je wbudowane.</p>
+      <p id="pack-st" class="note" aria-live="polite">Sprawdzam…</p>
+      <button type="button" class="btn-primary big" data-pack-dl>Pobierz pakiet wideo</button> <button type="button" class="btn-ghost" data-pack-rm>Usuń pakiet</button></section>`, { back: "#ustawienia", eyebrow: "Wideo" });
+  }
+  async function packStatus() {
+    const el = document.getElementById("pack-st"); if (!el) return;
+    if (!("caches" in window)) { el.textContent = "To urządzenie nie obsługuje pamięci podręcznej — filmy będą odtwarzane online."; return; }
+    try { const c = await caches.open(PACK_CACHE); let k = 0; for (const f of packFiles()) if (await c.match(PACK_URL + f)) k++; el.textContent = `Pobrane: ${k} z ${packFiles().length}.`; } catch (e) { el.textContent = "Brak dostępu do pamięci podręcznej."; }
+  }
+  async function packDownload() {
+    const el = document.getElementById("pack-st"); let k = 0, bad = 0;
+    try { const c = await caches.open(PACK_CACHE); const L = packFiles();
+      for (const f of L) { try { if (!(await c.match(PACK_URL + f))) { const r = await fetch(PACK_URL + f, { mode: "cors" }); if (!r.ok) throw 0; await c.put(PACK_URL + f, r); } k++; } catch (e) { bad++; } if (el) el.textContent = `Pobieranie… ${k} z ${L.length}`; }
+      if (el) el.textContent = bad ? `Pobrano ${k} z ${L.length}. Brak sieci przy ${bad} plikach — spróbuj ponownie.` : `Gotowe: ${k} z ${L.length} filmów działa offline.`;
+    } catch (e) { if (el) el.textContent = "Nie udało się zapisać pakietu."; }
+  }
+  async function packRemove() { try { await caches.delete(PACK_CACHE); } catch (e) { /* brak */ } packStatus(); }
+  async function packSwap() {
+    if (BUILD.pack !== "remote" || !("caches" in window)) return;
+    const vs = $app.querySelectorAll("video[data-pack]"); if (!vs.length) return;
+    try { const c = await caches.open(PACK_CACHE);
+      for (const v of vs) { const r = await c.match(PACK_URL + v.dataset.pack); if (r) { const u = URL.createObjectURL(await r.blob()); v.src = u; v.load(); const pr = v.play(); if (pr && pr.catch) pr.catch(() => {}); } }
+    } catch (e) { /* online */ }
+  }
   function viewExercise(id) {
     const ex = EX.find((e) => e.id === id);
     if (!ex) return viewLibrary();
@@ -640,10 +708,11 @@
     const i = L.indexOf(ex), prev = L[(i + L.length - 1) % L.length], next = L[(i + 1) % L.length];
     const ok = eqOk(ex, haveFor(S.loc, S.equip)), ps = planSlot(ex), w = S.week - 1;
     const sets = ps ? ps.p.sets[w] : ex.presc && ex.presc.sets, tempo = ps ? ps.p.tempo : ex.presc && ex.presc.tempo, rest = ps ? ps.p.rest : ex.presc && ex.presc.rest;
-    const mv = isMmaV(ex);
-    return `<div class="fs ex-fs"><div class="fs-media">${media(ex, "contain")}
-      <a class="icon-btn fs-close" href="#cwiczenia" data-back aria-label="Zamknij">${I.close}</a>${mv ? `<span class="fs-badge"><i></i>Film instruktażowy · Głaz</span><div class="fs-rate" role="group" aria-label="Prędkość filmu"><button type="button" data-rate="1" aria-pressed="true">1×</button><button type="button" data-rate="0.5" aria-pressed="false">0,5×</button></div>` : ""}</div>
+    const mv = isMmaV(ex), mm = isMma(ex), mc = mm && mmaClip(ex);
+    return `<div class="fs ex-fs"><div class="fs-media">${media(ex, "contain")}${mm && !mv ? `<span class="fs-badge b3d"><i></i>Animacja 3D wkrótce</span>` : ""}
+      <a class="icon-btn fs-close" href="#cwiczenia" data-back aria-label="Zamknij">${I.close}</a>${mv ? `<span class="fs-badge"><i></i>${mc && mc.partner ? "Film z partnerem · Głaz" : "Film instruktażowy · Głaz"}</span><div class="fs-rate" role="group" aria-label="Prędkość filmu"><button type="button" data-rate="1" aria-pressed="true">1×</button><button type="button" data-rate="0.5" aria-pressed="false">0,5×</button></div>` : ""}</div>
       <div class="fs-sheet"><div class="eyebrow">${esc(GROUPS[ex.group])} · ${esc(LVL[ex.lvl])}${isCal(ex) ? " · kalistenika" : ""}${ex.mma && ex.group !== "mma" ? " · MMA" : ""}</div><h1>${esc(ex.name)}</h1>
+        ${mm ? mmaModeHtml(ex) : ""}
         <div class="stats">${sets ? `<div><b>${esc(sets)}</b><span>Serie × powt.${ps ? ` (tydz. ${w + 1})` : ""}</span></div>` : ""}${tempo ? `<div><b>${esc(tempo)}</b><span>Tempo</span></div>` : ""}${rest ? `<div><b>${esc(rest)}</b><span>Przerwa</span></div>` : ""}</div>
         <p class="meta"><span>${esc(ex.muscles)}</span><span>${esc(eqText(ex))} ${ok ? `<span class="badge">Dostępne</span>` : `<span class="badge warn">Brak sprzętu</span>`}</span></p>
         ${ex.glaz ? `<div class="glaz-says"><img src="img/asst/glaz-neutral.webp" alt="" width="48" height="48"><div><b>Głaz mówi</b><p>${esc(ex.glaz)}</p></div></div>` : ""}
@@ -690,7 +759,7 @@
     const list = allDishes(S.goal);
     return screen("Przepisy", `<p class="caption">Wszystkie dania z 28-dniowego jadłospisu dla celu „${esc(G().label)}”. Dotknij, aby zobaczyć gramaturę i kroki.</p>
       ${SLOTS.map((s) => { const xs = list.filter((x) => x.slot === s.label); return group(esc(s.label), xs.map((x) => {
-        const u = firstUse(x.id), { f } = dayPlan(u.w, u.d), m = macroOf(scaleItems(x.meal.items, f));
+        const u = firstUse(x.id) || { w: 0, d: 0 }, { f } = dayPlan(u.w, u.d), m = macroOf(scaleItems(x.meal.items, f));
         return rowLink(recipeHref(x.meal), I.food, esc(x.meal.name), `${x.meal.time} min · ok. ${Math.round(m.k / 10) * 10} kcal · ${Math.round(m.p)} g białka`); }).join("")); }).join("")}`, { back: "#zywienie" });
   }
   function viewRecipe(id, wq, dq, sq) {
@@ -704,7 +773,7 @@
     if (w >= 0) { f = (si >= 0 && si < 5 ? planWith(w, d, si, x.meal) : dayPlan(w, d)).f; cx = `Porcja przeliczona do Twojego zapotrzebowania (${kcalTarget().kcal} kcal) — tydzień ${w + 1}, ${esc(DAYS[d].full.toLowerCase())}.`; }
     else cx = "To danie nie występuje w jadłospisie wybranego celu — pokazuję porcję bazową.";
     const items = scaleItems(x.meal.items, f), m = macroOf(items), uses = usesOf(id);
-    return screen(esc(x.meal.name), `${x.meal.img ? `<div class="rec-img"><img src="${x.meal.img}" alt="${esc(x.meal.name)}" width="640" height="480"></div>` : ""}<section class="card"><div class="metrics rec-metrics">
+    return screen(esc(x.meal.name), `${x.meal.img ? `<div class="rec-img"><img src="${x.meal.img}" alt="${esc(x.meal.name)}" width="640" height="480"></div>` : x.meal.nowe ? `<div class="rec-img meal-ph" role="img" aria-label="Zdjęcie dania wkrótce">Zdjęcie wkrótce</div>` : ""}<section class="card"><div class="metrics rec-metrics">
         <div class="metric main"><b>${x.meal.time} min</b><span>Czas</span></div><div class="metric"><b>ok. ${Math.round(m.k / 10) * 10} kcal</b><span>Na porcję</span></div>
         <div class="metric"><b>${Math.round(m.p)} g</b><span>Białko</span></div><div class="metric"><b>${Math.round(m.f)} / ${Math.round(m.c)} g</b><span>Tłuszcze / węgl.</span></div>
       </div><p class="caption" style="margin:12px 0 0">${cx}${uses ? ` W jadłospisie: ${uses} ${uses === 1 ? "raz" : "razy"} w 28 dni.` : ""}</p></section>
@@ -739,6 +808,7 @@
         ${S.style !== "klas" ? `<div class="row static col"><span class="rtx"><b>Poziom ${S.style === "mma" ? "MMA" : "kalisteniki"}</b></span>${seg("level", [1, 2, 3].map((l) => ({ value: l, label: LVL[l] })), S.level, "mini")}</div>` : ""}
         <div class="row static"><span class="ric">${I.home}</span><span class="rtx"><b>Miejsce</b></span>${seg("loc", [{ value: "silownia", label: "Siłownia" }, { value: "dom", label: "Dom" }], S.loc, "mini")}</div>
         ${S.loc === "dom" ? rowLink("#ustawienia/sprzet", I.list, "Sprzęt w domu", esc(Object.keys(EQUIP).filter((k) => EQUIP[k].home && S.equip[k]).map((k) => EQUIP[k].n).join(", ") || "tylko masa ciała")) : ""}`)}
+      ${group("Asystent Głaza", rowLink("#trening/asystent", I.user, "Asystent Głaza", "Plan dnia, rozgrzewka i tryb Samemu / Z partnerem") + (BUILD.pack === "remote" ? rowLink("#ustawienia/pakiet", I.play, "Pakiet wideo", "Filmy z partnerem offline (ok. 2,7 MB)") : ""))}
       ${group("Dieta", rowLink("#ustawienia/cel", I.target, "Cel", esc(G().label)) + rowLink("#ustawienia/kalorie", I.fire, "Kalorie", `${t.kcal} kcal · ${t.manual ? "ustawione samodzielnie" : "automatycznie z kalkulatora"}`))}
       ${group("Muzyka", `<div class="row static col"><span class="rtx"><b>Własna playlista Spotify (opcjonalnie)</b><small>Wklej link do playlisty (np. https://open.spotify.com/playlist/…). Przycisk „Muzyka w Spotify” otworzy ją w aplikacji Spotify. Bez linku otworzy wyszukiwanie „trening”. Muzyka nie jest odtwarzana w tej aplikacji.</small></span>
         <label class="field wide">Link do playlisty<input id="spotify-url" type="url" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://open.spotify.com/playlist/…" value="${esc(S.spotify || "")}"></label>
@@ -813,7 +883,7 @@
       <div class="ws-bar" aria-label="Postęp treningu: ${pct}%" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}"><i style="width:${pct}%"></i></div>`;
     let body = "";
     if (st.type === "warm") {
-      body = `<div class="ws-body"><div class="ws-hero">${I.fire}<h1>Rozgrzewka</h1><p class="caption">Ok. ${S.style === "mma" ? 8 : 12} minut — przygotuj stawy i mięśnie.</p></div>${warmList()}</div>
+      body = `<div class="ws-body"><div class="ws-hero">${I.fire}<h1>Rozgrzewka</h1><p class="caption">Ok. ${warmMin()} minut — przygotuj stawy i mięśnie.</p></div>${warmList()}</div>
         <div class="ws-foot"><button type="button" class="btn-primary big" data-wk="next">${I.check}<span>Rozgrzewka zrobiona</span></button></div>`;
     } else if (st.type === "done") {
       if (!WK.finished) { WK.finished = true; WK.t1 = Date.now(); LOG.sessions.push({ t: WK.t0, di, w: WK.w, dur: Math.round((WK.t1 - WK.t0) / 1000), sets: WK.done.length }); saveLog(); saveWK(); wake(false); emit("workout-done", { di }); cue("finish"); }
@@ -951,11 +1021,11 @@
     if (v === "dzis") html = p[1] === "jadlospis" ? viewTodayMeals() : viewToday();
     else if (v === "trening") {
       if (p[1] === "sesja") { html = viewSession(p[2]); fs = true; }
-      else html = p[1] === "dzien" ? viewDay(p[2]) : p[1] === "progresja" ? viewProgression() : p[1] === "plan" ? viewWeekPlan() : p[1] === "cardio" ? viewCardio() : p[1] === "styl" ? viewStyle() : viewTraining();
+      else html = p[1] === "dzien" ? viewDay(p[2]) : p[1] === "progresja" ? viewProgression() : p[1] === "plan" ? viewWeekPlan() : p[1] === "cardio" ? viewCardio() : p[1] === "styl" ? viewStyle() : p[1] === "asystent" ? viewAssistant() : viewTraining();
     } else if (v === "cwiczenia") { if (p[1] && EX.find((e) => e.id === p[1])) { html = viewExercise(p[1]); fs = true; } else html = viewLibrary(); }
     else if (v === "zywienie") html = p[1] === "kalkulator" ? viewCalc() : p[1] === "menu" ? viewMenuDay() : p[1] === "zakupy" ? viewShop() : p[1] === "przepisy" ? viewRecipes()
       : p[1] === "przepis" ? viewRecipe(p[2], p[3], p[4], p[5]) : p[1] === "zamien" ? viewSwap(p[2], p[3], p[4]) : viewNutritionMenu();
-    else html = p[1] === "trenerzy" && window.TWA ? screen("Trenerzy", window.TWA.trainersHtml(), { back: "#ustawienia", eyebrow: "Asystent" }) : p[1] === "sprzet" ? viewEquip() : p[1] === "cel" ? viewGoal() : p[1] === "kalorie" ? viewCalc("#ustawienia") : viewSettings();
+    else html = p[1] === "trenerzy" && window.TWA ? screen("Trenerzy", window.TWA.trainersHtml(), { back: "#ustawienia", eyebrow: "Asystent" }) : p[1] === "sprzet" ? viewEquip() : p[1] === "pakiet" ? viewPack() : p[1] === "cel" ? viewGoal() : p[1] === "kalorie" ? viewCalc("#ustawienia") : viewSettings();
     const y = window.scrollY, same = location.hash === render.last;
     $app.innerHTML = html;
     document.body.classList.toggle("is-fs", fs);
@@ -965,7 +1035,7 @@
     if (!same) { window.scrollTo(0, 0); const sc = $app.firstElementChild; if (sc) sc.classList.add("enter"); } else window.scrollTo(0, y);
     render.last = location.hash;
     if (fs && p[0] === "trening" && WK && !WK.finished) wake(true); else if (!fs || p[0] !== "trening") wake(false);
-    setupVideos();
+    setupVideos(); packSwap(); if (p[1] === "pakiet") packStatus();
     { const g = new URLSearchParams(location.search).get("goto"); if (g && !render.went) { render.went = 1; setTimeout(() => { const e = document.getElementById(g); if (e) e.scrollIntoView({ block: "start" }); window.scrollBy(0, -70); }, 350); } } // tylko testy podglądu
     emit("render", { route: location.hash });
   }
@@ -1011,6 +1081,8 @@
     const stb = t.closest("[data-style]"); if (stb) { buzz(12); S.style = stb.dataset.style; save(); render(); return; }
     const rt = t.closest("[data-rate]"); if (rt) { const v = document.querySelector(".fs-media video"); if (v) v.playbackRate = Number(rt.dataset.rate) || 1; document.querySelectorAll("[data-rate]").forEach((x) => x.setAttribute("aria-pressed", String(x === rt))); buzz(8); return; }
     if (t.closest("[data-exit]")) { confirmExit(); return; }
+    if (t.closest("[data-pack-dl]")) { buzz(12); packDownload(); return; }
+    if (t.closest("[data-pack-rm]")) { buzz(12); packRemove(); return; }
     const bk = t.closest("a[data-back]"); if (bk) { e.preventDefault(); goBack(bk.getAttribute("href")); return; }
     const rp = t.closest("a[data-replace]"); if (rp) { e.preventDefault(); go(rp.getAttribute("href")); return; }
     if (t.closest("[data-start]")) { buzz(25); if (WK && WK.finished) { WK = null; saveWK(); } }

@@ -616,3 +616,25 @@ body.is-fs::after { display: none; }
 .ws-foot > .btn-ghost[data-wk^="iv"] { flex: 0 0 auto; padding-left: 14px; padding-right: 14px; }
 .ws-foot > .btn-primary[data-wk="ivnext"] { font-size: .98rem; padding-left: 10px; padding-right: 10px; }
 @media (max-width: 400px) { .ws-foot { gap: 8px; } .ws-foot > .btn-ghost[data-wk^="iv"] { padding-left: 12px; padding-right: 12px; } }
+/* v1.4.1: MMA v2 — tryb Samemu / Z partnerem, plansze „Animacja 3D wkrótce”, Asystent Głaza, rozgrzewki z filmem, zdjęcia posiłków */
+.fs-badge.b3d { background: rgba(240, 179, 90, .92); color: #1a1205; }
+.fs-badge.b3d i { background: #1a1205; }
+.mma-still { object-fit: contain; filter: saturate(.85) brightness(.9); }
+.mma-mode-box { margin: 10px 0 12px; display: grid; gap: 8px; }
+.seg.mma-mode button { font-size: .95rem; }
+.mode-txt { padding: 10px 12px; border-radius: 12px; background: rgba(126, 169, 220, .10); border: 1px solid var(--line); }
+.mode-txt b { display: block; font-size: .82rem; color: var(--accent); margin-bottom: 2px; }
+.mode-txt p { margin: 0; }
+.b3d-note { margin: 0; color: var(--warn); }
+.mma-mode-pick { margin: 6px 0 14px; }
+.asg-tile { flex-direction: row; align-items: center; gap: 12px; min-height: 0; margin-bottom: 12px; }
+.asg-tile img { width: 48px; height: 48px; border-radius: 50%; object-fit: cover; }
+.asg-tile small { display: block; color: var(--muted); }
+.asg-hero { display: flex; gap: 14px; align-items: center; }
+.asg-hero img { width: 120px; height: 160px; object-fit: cover; border-radius: 14px; flex: none; }
+.asg-hero h2 { margin: 0 0 4px; }
+.asg-hero p { margin: 0 0 10px; color: var(--muted); }
+.steps.warm2 li.has-clip { flex-wrap: wrap; }
+.warm-v { width: 120px; height: 160px; object-fit: cover; border-radius: 12px; margin: 6px 0 0 auto; background: #000; }
+.warm-who { margin-top: 6px; }
+.meal-ph { display: flex; align-items: center; justify-content: center; aspect-ratio: 4 / 3; border-radius: 14px; background: linear-gradient(135deg, rgba(91, 140, 196, .22), rgba(240, 179, 90, .14)); color: var(--muted); font-weight: 600; font-size: .9rem; }
