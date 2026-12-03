@@ -997,13 +997,13 @@
   function trainersHtml() {
     const sx = sex(), today = rotation(new Date().getDay(), sx);
     return `<p class="caption">Rotacja dnia: ${rotText(sx)}. Możesz też wybrać stałego trenera w Ustawieniach → Asystent → Trener.</p>
-      <div class="as-trainers">${["glaz"].concat(ROSTER[sx].filter((x) => x !== "glaz")).map((x) => { const c = CHARS[x]; if (x === "glaz") return glazCard(c, today, sx); return `<article class="card as-tr"><img class="as-tr-img" src="img/trenerzy/${x}.jpg" alt="${esc(c.name)} — ${esc(c.who)}, trener w aplikacji" loading="lazy">
+      <div class="as-trainers">${["glaz"].concat(ROSTER[sx].filter((x) => x !== "glaz")).map((x) => { const c = CHARS[x]; if (x === "glaz") return glazCard(c, today, sx); return `<article class="card as-tr"><img class="as-tr-img" src="img/trenerzy/${x}.webp" alt="${esc(c.name)} — ${esc(c.who)}, trener w aplikacji" loading="lazy">
         <div class="as-tr-t"><h2>${esc(c.name)}${x === today ? ' <span class="badge">dziś</span>' : ""}${A.trainer[sx] === x ? ' <span class="badge alt">wybrany</span>' : ""}</h2><p class="caption">${esc(c.who)} · ${esc(c.style)}</p><p>${esc(c.about)}</p>
         <div class="alt-act"><button type="button" class="btn-ghost" data-trainer="${x}" data-trainer-chat>Wybierz i porozmawiaj</button><button type="button" class="btn-ghost" data-voice-test="${x}">Test głosu</button></div></div></article>`; }).join("")}</div>`;
   }
   function glazCard(c, today, sx) {
     const vids = [["mma-stance", "Garda"], ["mma-cross", "Krzyżowy"], ["mma-roundkick", "Kopnięcie"]];
-    return `<article class="card as-tr glaz-card"><div class="gc-hero"><img src="img/trenerzy/glaz.jpg" alt="Głaz — trener MMA w aplikacji" loading="lazy"><span class="gc-new">NOWY</span><span class="gc-role">🥊 Trener MMA</span>
+    return `<article class="card as-tr glaz-card"><div class="gc-hero"><img src="img/trenerzy/glaz.webp" alt="Głaz — trener MMA w aplikacji" loading="lazy"><span class="gc-new">NOWY</span><span class="gc-role">🥊 Trener MMA</span>
         <div class="gc-name"><h2>Głaz${A.trainer[sx] === "glaz" ? ' <span class="badge alt">wybrany</span>' : ""}</h2><p>Głażewski · stójka, kondycja, obrona przed obaleniem</p></div></div>
       <div class="as-tr-t"><button type="button" class="gc-quote" data-voice-test="glaz"><span class="gc-play">▶</span><span>„${esc(c.quote)}”</span></button>
         <div class="gc-chips"><span>twardy, ale z humorem</span><span>głos: niski, spokojny</span><span>wywołuje kombinacje</span></div>
