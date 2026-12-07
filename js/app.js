@@ -76,18 +76,22 @@
   const VIDS = (typeof EXVID !== "undefined") ? EXVID : { m: new Set(), k: new Set() };
   // v1.4.0: filmy MMA (Głaz) — wspólne dla obu płci; alias = ćwiczenie korzysta z filmu innego ćwiczenia
   // v1.4.1: MMA v2 — tylko klipy zatwierdzone w przeglądzie; tryb Samemu / Z partnerem; reszta = plansza + „Animacja 3D wkrótce”
-  const MMAV = VIDS.mma || new Set(), MMAP = VIDS.mmaP || new Set();
+  const MMAV = VIDS.mma || new Set(), MMAP = VIDS.mmaP || new Set(), MMAPS = VIDS.mmaPS || new Set();
   const BUILD = window.APEX_BUILD || { pack: "local" };
-  const PACK_URL = "https://5hady8unny.github.io/apexfit/", PACK_CACHE = "apexfit-pack-v1";
+  const PACK_URL = "https://5hady8unny.github.io/apexfit/", PACK_CACHE = "apexfit-pack-v2";
+  // v1.4.3: nowy pakiet (nowe filmy Głaza); stary pakiet v1 usuwany, część filmów solo (BUILD.packSolo) też w pakiecie
+  const PACK_SOLO = new Set(BUILD.packSolo || []);
+  try { if ("caches" in window) caches.delete("apexfit-pack-v1").catch(() => {}); } catch (e) { /* brak */ }
   const isMma = (ex) => !!ex && (ex.group === "mma" || /^mma-/.test(ex.id));
   const mmaHasP = (ex) => !!ex && MMAP.has(ex.id + "-p");
   function mmaClip(ex) {
     if (S.mmaMode === "p" && mmaHasP(ex)) { const f = `video/ex/${ex.id}-p.mp4`, rem = BUILD.pack === "remote"; return { src: rem ? PACK_URL + f : f, poster: `img/ex/${ex.id}-p.webp`, pack: rem ? f : "", partner: true }; }
-    if (MMAV.has(ex.id)) return { src: `video/ex/${ex.id}.mp4`, poster: `img/ex/${ex.id}.webp` };
+    if (S.mmaMode === "p" && MMAPS.has(ex.id + "-p")) return null;
+    if (MMAV.has(ex.id)) { const f = `video/ex/${ex.id}.mp4`, rem = BUILD.pack === "remote" && PACK_SOLO.has(ex.id); return { src: rem ? PACK_URL + f : f, poster: `img/ex/${ex.id}.webp`, pack: rem ? f : "" }; }
     return null;
   }
   const isMmaV = (ex) => isMma(ex) && !!mmaClip(ex);
-  const mmaPoster = (ex) => { const c = mmaClip(ex); if (c) return c.poster; return (typeof MMA_V2 !== "undefined" && MMA_V2.includes(ex.id)) ? `img/ex/${ex.id}.webp` : "img/ex/mma-stance.webp"; };
+  const mmaPoster = (ex) => { const c = mmaClip(ex); if (c) return c.poster; if (S.mmaMode === "p" && MMAPS.has(ex.id + "-p")) return `img/ex/${ex.id}-p.webp`; return (typeof MMA_V2 !== "undefined" && MMA_V2.includes(ex.id)) ? `img/ex/${ex.id}.webp` : "img/ex/mma-stance.webp"; };
   const mediaEx = (ex) => (ex && ex.alias && exByIdStrict(ex.alias)) || ex;
   function vidSrc(ex) {
     if (isMma(ex)) return mmaClip(ex);
@@ -106,7 +110,7 @@
     if (S.sex === "m") return NEWCHAR.m.has(ex.id) ? "Zając" : "";
     return NEWCHAR.k.oliwka.has(ex.id) ? "Oliwka" : NEWCHAR.k.marta.has(ex.id) ? "Marta" : "";
   }
-  const altOf = (ex) => { if (isMma(ex)) { const c = mmaClip(ex); return c ? `${ex.name} — Głaz pokazuje ćwiczenie${c.partner ? " z partnerem" : ""}` : `${ex.name} — plansza ćwiczenia (animacja 3D wkrótce)`; } ex = mediaEx(ex); const c = newChar(ex); return c ? `${ex.name} — ${c} pokazuje ćwiczenie` : (ex.alt || `${ex.name} — ilustracja ćwiczenia`); };
+  const altOf = (ex) => { if (isMma(ex)) { const c = mmaClip(ex); return c ? `${ex.name} — Głaz pokazuje ćwiczenie${c.partner ? " z partnerem" : ""}` : `${ex.name} — plansza ćwiczenia${S.mmaMode === "p" && MMAPS.has(ex.id + "-p") ? " z partnerem" : ""} (film wkrótce)`; } ex = mediaEx(ex); const c = newChar(ex); return c ? `${ex.name} — ${c} pokazuje ćwiczenie` : (ex.alt || `${ex.name} — ilustracja ćwiczenia`); };
   function still(ex, who) { return `img/ex/${ex.id}-${who}.webp`; }
   function stillSrc(ex) {
     if (isMma(ex)) return mmaPoster(ex);
@@ -662,23 +666,23 @@
   function mmaModeHtml(ex) {
     const pw = ex.partner && ex.partner.who && typeof PARTNER_L !== "undefined" ? PARTNER_L[ex.partner.who] : "Rico/Pitbull/Zając";
     const p = S.mmaMode === "p", c = mmaClip(ex);
-    const note = !c ? "Animacja 3D tej techniki jest w przygotowaniu — do tego czasu ćwicz według opisu poniżej." : p && !c.partner ? "Film z partnerem wkrótce — poniżej film w wersji solo." : "";
+    const note = !c ? (p && MMAPS.has(ex.id + "-p") ? "Film z partnerem jest w przygotowaniu — na zdjęciu technika z partnerem, film solo znajdziesz w trybie Samemu." : "Film tej techniki jest w przygotowaniu — do tego czasu ćwicz według opisu poniżej.") : p && !c.partner ? "Film z partnerem wkrótce — poniżej film w wersji solo." : "";
     return `<div class="mma-mode-box">${mmaModeSeg()}
       ${ex.solo || ex.partner ? `<div class="mode-txt"><b>${p ? `Z partnerem (${esc(pw)})` : "Samemu"}</b><p>${esc(p ? (ex.partner && ex.partner.text) || "Ćwicz z partnerem w tempie 50%." : ex.solo || "Ćwicz solo przed lustrem, technicznie.")}</p></div>` : ""}
       ${note ? `<p class="caption b3d-note">${esc(note)}</p>` : ""}</div>`;
   }
   function viewAssistant() {
     const P = plan(), td = todayIndex(), d = P[td], w = S.week - 1, mma = S.style === "mma";
-    const rows = d && d.type === "trening" ? `<div class="ex-rows">${d.slots.map((sl, i) => { const ex = exById(sl.ex); return `<a class="ex-row" href="#cwiczenia/${ex.id}"><img src="${thumbSrc(ex)}" alt="" loading="lazy" width="480" height="848"><span class="rtx"><b><span class="num">${i + 1}</span>${esc(ex.name)}</b><small>${isMma(ex) ? (isMmaV(ex) ? "Film · Głaz" : "Animacja 3D wkrótce") : esc(eqText(ex))}</small></span><span class="rchev">${I.chev}</span></a>`; }).join("")}</div>
+    const rows = d && d.type === "trening" ? `<div class="ex-rows">${d.slots.map((sl, i) => { const ex = exById(sl.ex); return `<a class="ex-row" href="#cwiczenia/${ex.id}"><img src="${thumbSrc(ex)}" alt="" loading="lazy" width="480" height="848"><span class="rtx"><b><span class="num">${i + 1}</span>${esc(ex.name)}</b><small>${isMma(ex) ? (isMmaV(ex) ? "Film · Głaz" : "Film wkrótce") : esc(eqText(ex))}</small></span><span class="rchev">${I.chev}</span></a>`; }).join("")}</div>
         <a class="btn-primary big" href="#trening/sesja/${td}" data-start>${I.play}<span>Start treningu</span></a>` : `<p class="caption">Dziś: ${esc(d ? d.name : "odpoczynek")}. Zregeneruj się — jutro wracamy do pracy.</p>`;
     return screen("Asystent Głaza", `<section class="card asg-hero"><img src="img/asst/asystent-glaz.jpg" alt="Głaz — trener MMA" width="480" height="640" loading="lazy"><div><h2>Asystent Głaza</h2><p>Pilnuje planu, rozgrzewki i techniki — online.</p>
         <button type="button" class="btn-primary" data-trainer="glaz" data-trainer-chat>Porozmawiaj z Głazem</button></div></section>
       ${mma ? `<h2 class="sub">Jak dziś trenujesz?</h2>${mmaModeSeg()}` : `<p class="note">Plan MMA włączysz w <a href="#trening/styl">Styl i poziom</a>. Głaz pomoże też przy innych stylach.</p>`}
       <h2 class="sub">Plan na dziś · ${esc(DAYS[td].full)}, tydzień ${S.week}</h2>${rows}
       <details class="card fold"><summary>Rozgrzewka (ok. ${warmMin()} min)</summary>${warmList()}</details>
-      <p class="caption center">Filmy technik pochodzą z zatwierdzonych nagrań. Techniki oznaczone „Animacja 3D wkrótce” mają na razie planszę i opis.</p>`, { back: "#trening", eyebrow: mma ? `MMA · ${esc(LVL[S.level].toLowerCase())} · tydzień ${w + 1}` : "Asystent" });
+      <p class="caption center">Filmy technik pochodzą z zatwierdzonych nagrań. Techniki oznaczone „Film wkrótce” mają na razie planszę i opis.</p>`, { back: "#trening", eyebrow: mma ? `MMA · ${esc(LVL[S.level].toLowerCase())} · tydzień ${w + 1}` : "Asystent" });
   }
-  function packFiles() { return [...MMAP].map((id) => `video/ex/${id}.mp4`).concat(warmClips().filter(warmRem).map((c) => `video/warm/${c}.mp4`)); }
+  function packFiles() { return [...MMAP].concat([...PACK_SOLO].filter((id) => MMAV.has(id))).map((id) => `video/ex/${id}.mp4`).concat(warmClips().filter(warmRem).map((c) => `video/warm/${c}.mp4`)); }
   function viewPack() {
     const n = MMAP.size;
     return screen("Pakiet wideo", `<section class="card"><h2>Filmy „Z partnerem” i rozgrzewki</h2><p class="caption">W wersji standardowej filmy MMA z partnerem (${n}) i filmy rozgrzewek (${warmClips().filter(warmRem).length}) są odtwarzane z internetu. Pobierz pakiet (ok. 5 MB), aby działały offline. Wersja HQ ma je wbudowane.</p>
@@ -713,7 +717,7 @@
     const ok = eqOk(ex, haveFor(S.loc, S.equip)), ps = planSlot(ex), w = S.week - 1;
     const sets = ps ? ps.p.sets[w] : ex.presc && ex.presc.sets, tempo = ps ? ps.p.tempo : ex.presc && ex.presc.tempo, rest = ps ? ps.p.rest : ex.presc && ex.presc.rest;
     const mv = isMmaV(ex), mm = isMma(ex), mc = mm && mmaClip(ex);
-    return `<div class="fs ex-fs"><div class="fs-media">${media(ex, "contain")}${mm && !mv ? `<span class="fs-badge b3d"><i></i>Animacja 3D wkrótce</span>` : ""}
+    return `<div class="fs ex-fs"><div class="fs-media">${media(ex, "contain")}${mm && !mv ? `<span class="fs-badge b3d"><i></i>Film wkrótce</span>` : ""}
       <a class="icon-btn fs-close" href="#cwiczenia" data-back aria-label="Zamknij">${I.close}</a>${mv ? `<span class="fs-badge"><i></i>${mc && mc.partner ? "Film z partnerem · Głaz" : "Film instruktażowy · Głaz"}</span><div class="fs-rate" role="group" aria-label="Prędkość filmu"><button type="button" data-rate="1" aria-pressed="true">1×</button><button type="button" data-rate="0.5" aria-pressed="false">0,5×</button></div>` : ""}</div>
       <div class="fs-sheet"><div class="eyebrow">${esc(GROUPS[ex.group])} · ${esc(LVL[ex.lvl])}${isCal(ex) ? " · kalistenika" : ""}${ex.mma && ex.group !== "mma" ? " · MMA" : ""}</div><h1>${esc(ex.name)}</h1>
         ${mm ? mmaModeHtml(ex) : ""}
