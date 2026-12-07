@@ -131,15 +131,33 @@
   // v1.3.5: wszystkie 7 postaci to całe, animowane figury. s = skala wysokości (wyrównanie widocznego wzrostu: dorośli ≈ Zając, Oliwka ≈ 76%);
   // klipy wszystkich siedmiu postaci są w aplikacji (img/anim/{postać}-{ruch}.webp, 168×333, ~6 kl./s).
   const BODY = { zajac: { r: 168 / 333, s: 1 }, rico: { r: 168 / 333, s: 1.1 }, pitbull: { r: 168 / 333, s: 1.1 }, atena: { r: 168 / 333, s: 1 },
-    lapka: { r: 168 / 333, s: 1.1 }, marta: { r: 168 / 333, s: 1.1 }, oliwka: { r: 168 / 333, s: 0.95 } };
+    lapka: { r: 168 / 333, s: 1.1 }, marta: { r: 168 / 333, s: 1.1 }, oliwka: { r: 168 / 333, s: 0.95 }, glaz: { r: 168 / 333, s: 1 } };
+  // v1.4.4: Głaz — cała, animowana postać. W wersji standardowej jego klipy są tylko w Pakiecie wideo (Cache API):
+  // sylwetka włącza się dopiero, gdy wszystkie klipy są w pamięci podręcznej; inaczej zostaje twarz w kółku.
+  const APB = window.APEX_BUILD || { pack: "local" }, APK_ = window.APEX_PACK || { anim: [], clips: [] };
+  const PACKED = new Set(APB.pack === "remote" ? (APK_.anim || []) : []);
+  const packOk = {};
+  async function packCheck() {
+    for (const c of PACKED) {
+      let ok = false;
+      try {
+        if ("caches" in window) { const ca = await caches.open(APK_.cache); const rs = await Promise.all(Object.keys(CLIPS).map((n) => ca.match(APK_.url + `img/anim/${c}-${n}.webp`)));
+          if (rs.every(Boolean)) { const bl = await Promise.all(rs.map((r) => r.blob()));
+            Object.keys(CLIPS).forEach((n, i) => { const k = c + "-" + n; if (blobs[k] && blobs[k] !== "…") try { URL.revokeObjectURL(blobs[k]); } catch (e) { /* brak */ } blobs[k] = URL.createObjectURL(bl[i]); }); ok = true; } }
+      } catch (e) { ok = false; }
+      if (!ok) Object.keys(CLIPS).forEach((n) => { delete blobs[c + "-" + n]; });
+      packOk[c] = ok;
+    }
+    if (el && A.on) { const was = body; applyLook(); if (body !== was) show(baseMood()); setLabel(); }
+  }
   const bodyH = () => Math.round(Math.min(240, Math.max(170, window.innerHeight * 0.26)) * ((BODY[body] || BODY.zajac).s));
   const CLIPS = { idle: 4000, hop: 1992, jump: 2988, laugh: 2988, wave: 2988, irritated: 2988, sleepy: 4000, motivated: 2988, warning: 2988 };
   const MOOD_CLIP = { neutral: "idle", happy: "wave", laugh: "laugh", irritated: "irritated", angry: "irritated", warning: "warning", motivated: "motivated", sleepy: "sleepy" };
   const RM = () => { try { return matchMedia("(prefers-reduced-motion: reduce)").matches; } catch (e) { return false; } };
   let el, imgEl, bub, moodT, bubT, cur = "", tempUntil = 0;
   let body = null, bMood = "", clipT = null, wanderT = null, raf = null, bstate = "idle", lastAct = Date.now(), blobs = {};
-  const clipSrc = (c, n) => `img/anim/${c}-${n}.webp`; // v1.3.5: wszystkie 7 zestawów klipów jest w aplikacji
-  const isBody = () => !!BODY[charOfDay()];
+  const clipSrc = (c, n) => PACKED.has(c) ? `${APK_.url}img/anim/${c}-${n}.webp` : `img/anim/${c}-${n}.webp`; // v1.3.5: klipy w aplikacji; v1.4.4: Głaz w std — z pakietu
+  const isBody = () => { const c = charOfDay(); return !!BODY[c] && (!PACKED.has(c) || !!packOk[c]); };
   const SZ = () => { if (!body) return { w: 70, h: 70 }; const h = bodyH(); return { w: Math.round(h * BODY[body].r), h }; };
   function build() {
     if (el) return;
@@ -163,11 +181,11 @@
     body = want; cur = ""; bMood = ""; stopMove(); clearTimeout(clipT); clearTimeout(wanderT);
     el.classList.toggle("as-body", !!body);
     if (body) { const z = SZ(); el.style.width = z.w + "px"; el.style.height = z.h + "px"; preload(body); }
-    else { el.style.width = ""; el.style.height = ""; }
+    else { el.style.width = ""; el.style.height = ""; delete el.dataset.clip; }
     place();
   }
   function preload(c) {
-    if (!window.fetch) return;
+    if (!window.fetch || PACKED.has(c)) return; // v1.4.4: klipy z pakietu ładuje packCheck()
     Object.keys(CLIPS).forEach((n) => { const k = c + "-" + n; if (blobs[k]) return; blobs[k] = "…";
       fetch(clipSrc(c, n)).then((r) => r.ok ? r.blob() : null).then((b) => { blobs[k] = b ? URL.createObjectURL(b) : null; }).catch(() => { blobs[k] = null; }); });
   }
@@ -1085,7 +1103,8 @@
 
   // v1.3.4: odpowiedź tekstowa dla asystenta na ekranie głównym (usługa Androida pyta przez ukryty WebView)
   function answerPlain(q) { try { const r = answer(String(q || "")); return JSON.stringify({ t: String(r.text || "").replace(/[„”"]/g, "").replace(/\n+/g, ". "), m: r.mood || "" }); } catch (e) { return JSON.stringify({ t: "", m: "" }); } }
-  window.TWA = { callout, current: () => { const id = charOfDay(); return { id, name: (CHARS[id] || CHARS.rico).name }; }, cue, answerPlain, aiContext, reply, quietActive: () => quiet && convo, charOfDay, rotation, settingsHtml, trainersHtml, setTrainer, openChat, closeChat, answer, baseMood, onSpeech, onSpeechError: speechError, onSpeechEnd: () => { listening = false; micState(false); }, onTtsError: ttsError, onTtsDone: ttsDone, onListenReady: () => { if (convo) setV("listen"); }, onBackground, onResume, setMode, state: () => A,
+  if (PACKED.size) packCheck();
+  window.TWA = { packChanged: () => packCheck(), callout, current: () => { const id = charOfDay(); return { id, name: (CHARS[id] || CHARS.rico).name }; }, cue, answerPlain, aiContext, reply, quietActive: () => quiet && convo, charOfDay, rotation, settingsHtml, trainersHtml, setTrainer, openChat, closeChat, answer, baseMood, onSpeech, onSpeechError: speechError, onSpeechEnd: () => { listening = false; micState(false); }, onTtsError: ttsError, onTtsDone: ttsDone, onListenReady: () => { if (convo) setV("listen"); }, onBackground, onResume, setMode, state: () => A,
     emit: (type, x) => onAppEvent({ detail: Object.assign({ type }, x || {}) }) };
   window.addEventListener("tw:event", onAppEvent);
   function boot() {

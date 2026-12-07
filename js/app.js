@@ -78,10 +78,11 @@
   // v1.4.1: MMA v2 — tylko klipy zatwierdzone w przeglądzie; tryb Samemu / Z partnerem; reszta = plansza + „Animacja 3D wkrótce”
   const MMAV = VIDS.mma || new Set(), MMAP = VIDS.mmaP || new Set(), MMAPS = VIDS.mmaPS || new Set();
   const BUILD = window.APEX_BUILD || { pack: "local" };
-  const PACK_URL = "https://5hady8unny.github.io/apexfit/", PACK_CACHE = "apexfit-pack-v2";
+  const PK = window.APEX_PACK || { url: "https://5hady8unny.github.io/apexfit/", cache: "apexfit-pack-v3", old: [], anim: [], clips: [], mb: "5" };
+  const PACK_URL = PK.url, PACK_CACHE = PK.cache; // v1.4.4: pakiet v3 (+ animowany Głaz)
   // v1.4.3: nowy pakiet (nowe filmy Głaza); stary pakiet v1 usuwany, część filmów solo (BUILD.packSolo) też w pakiecie
   const PACK_SOLO = new Set(BUILD.packSolo || []);
-  try { if ("caches" in window) caches.delete("apexfit-pack-v1").catch(() => {}); } catch (e) { /* brak */ }
+  try { if ("caches" in window) (PK.old || []).forEach((n) => caches.delete(n).catch(() => {})); } catch (e) { /* brak */ }
   const isMma = (ex) => !!ex && (ex.group === "mma" || /^mma-/.test(ex.id));
   const mmaHasP = (ex) => !!ex && MMAP.has(ex.id + "-p");
   function mmaClip(ex) {
@@ -682,10 +683,10 @@
       <details class="card fold"><summary>Rozgrzewka (ok. ${warmMin()} min)</summary>${warmList()}</details>
       <p class="caption center">Filmy technik pochodzą z zatwierdzonych nagrań. Techniki oznaczone „Film wkrótce” mają na razie planszę i opis.</p>`, { back: "#trening", eyebrow: mma ? `MMA · ${esc(LVL[S.level].toLowerCase())} · tydzień ${w + 1}` : "Asystent" });
   }
-  function packFiles() { return [...MMAP].concat([...PACK_SOLO].filter((id) => MMAV.has(id))).map((id) => `video/ex/${id}.mp4`).concat(warmClips().filter(warmRem).map((c) => `video/warm/${c}.mp4`)); }
+  function packFiles() { return [...MMAP].concat([...PACK_SOLO].filter((id) => MMAV.has(id))).map((id) => `video/ex/${id}.mp4`).concat(warmClips().filter(warmRem).map((c) => `video/warm/${c}.mp4`)).concat(BUILD.pack === "remote" ? (PK.anim || []).flatMap((c) => (PK.clips || []).map((n) => `img/anim/${c}-${n}.webp`)) : []); }
   function viewPack() {
     const n = MMAP.size;
-    return screen("Pakiet wideo", `<section class="card"><h2>Filmy „Z partnerem” i rozgrzewki</h2><p class="caption">W wersji standardowej filmy MMA z partnerem (${n}) i filmy rozgrzewek (${warmClips().filter(warmRem).length}) są odtwarzane z internetu. Pobierz pakiet (ok. 5 MB), aby działały offline. Wersja HQ ma je wbudowane.</p>
+    return screen("Pakiet wideo", `<section class="card"><h2>Filmy „Z partnerem” i rozgrzewki</h2><p class="caption">W wersji standardowej filmy MMA z partnerem (${n}) i filmy rozgrzewek (${warmClips().filter(warmRem).length}) są odtwarzane z internetu. Pobierz pakiet (ok. ${PK.mb} MB), aby działały offline. Pakiet zawiera też animowaną postać Głaza — bez pakietu Głaz jest w kółku. Wersja HQ ma to wszystko wbudowane.</p>
       <p id="pack-st" class="note" aria-live="polite">Sprawdzam…</p>
       <button type="button" class="btn-primary big" data-pack-dl>Pobierz pakiet wideo</button> <button type="button" class="btn-ghost" data-pack-rm>Usuń pakiet</button></section>`, { back: "#ustawienia", eyebrow: "Wideo" });
   }
@@ -698,10 +699,11 @@
     const el = document.getElementById("pack-st"); let k = 0, bad = 0;
     try { const c = await caches.open(PACK_CACHE); const L = packFiles();
       for (const f of L) { try { if (!(await c.match(PACK_URL + f))) { const r = await fetch(PACK_URL + f, { mode: "cors" }); if (!r.ok) throw 0; await c.put(PACK_URL + f, r); } k++; } catch (e) { bad++; } if (el) el.textContent = `Pobieranie… ${k} z ${L.length}`; }
-      if (el) el.textContent = bad ? `Pobrano ${k} z ${L.length}. Brak sieci przy ${bad} plikach — spróbuj ponownie.` : `Gotowe: ${k} z ${L.length} filmów działa offline.`;
+      if (el) el.textContent = bad ? `Pobrano ${k} z ${L.length}. Brak sieci przy ${bad} plikach — spróbuj ponownie.` : `Gotowe: ${k} z ${L.length} plików działa offline.`;
+      try { if (window.TWA && window.TWA.packChanged) window.TWA.packChanged(); } catch (e) { /* brak */ }
     } catch (e) { if (el) el.textContent = "Nie udało się zapisać pakietu."; }
   }
-  async function packRemove() { try { await caches.delete(PACK_CACHE); } catch (e) { /* brak */ } packStatus(); }
+  async function packRemove() { try { await caches.delete(PACK_CACHE); } catch (e) { /* brak */ } packStatus(); try { if (window.TWA && window.TWA.packChanged) window.TWA.packChanged(); } catch (e) { /* brak */ } }
   async function packSwap() {
     if (BUILD.pack !== "remote" || !("caches" in window)) return;
     const vs = $app.querySelectorAll("video[data-pack]"); if (!vs.length) return;
@@ -816,7 +818,7 @@
         ${S.style !== "klas" ? `<div class="row static col"><span class="rtx"><b>Poziom ${S.style === "mma" ? "MMA" : "kalisteniki"}</b></span>${seg("level", [1, 2, 3].map((l) => ({ value: l, label: LVL[l] })), S.level, "mini")}</div>` : ""}
         <div class="row static"><span class="ric">${I.home}</span><span class="rtx"><b>Miejsce</b></span>${seg("loc", [{ value: "silownia", label: "Siłownia" }, { value: "dom", label: "Dom" }], S.loc, "mini")}</div>
         ${S.loc === "dom" ? rowLink("#ustawienia/sprzet", I.list, "Sprzęt w domu", esc(Object.keys(EQUIP).filter((k) => EQUIP[k].home && S.equip[k]).map((k) => EQUIP[k].n).join(", ") || "tylko masa ciała")) : ""}`)}
-      ${group("Asystent Głaza", rowLink("#trening/asystent", I.user, "Asystent Głaza", "Plan dnia, rozgrzewka i tryb Samemu / Z partnerem") + (BUILD.pack === "remote" ? rowLink("#ustawienia/pakiet", I.play, "Pakiet wideo", "Filmy z partnerem i rozgrzewki offline (ok. 5 MB)") : ""))}
+      ${group("Asystent Głaza", rowLink("#trening/asystent", I.user, "Asystent Głaza", "Plan dnia, rozgrzewka i tryb Samemu / Z partnerem") + (BUILD.pack === "remote" ? rowLink("#ustawienia/pakiet", I.play, "Pakiet wideo", `Filmy z partnerem, rozgrzewki i animowany Głaz offline (ok. ${PK.mb} MB)`) : ""))}
       ${group("Dieta", rowLink("#ustawienia/cel", I.target, "Cel", esc(G().label)) + rowLink("#ustawienia/kalorie", I.fire, "Kalorie", `${t.kcal} kcal · ${t.manual ? "ustawione samodzielnie" : "automatycznie z kalkulatora"}`))}
       ${group("Muzyka", `<div class="row static col"><span class="rtx"><b>Własna playlista Spotify (opcjonalnie)</b><small>Wklej link do playlisty (np. https://open.spotify.com/playlist/…). Przycisk „Muzyka w Spotify” otworzy ją w aplikacji Spotify. Bez linku otworzy wyszukiwanie „trening”. Muzyka nie jest odtwarzana w tej aplikacji.</small></span>
         <label class="field wide">Link do playlisty<input id="spotify-url" type="url" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://open.spotify.com/playlist/…" value="${esc(S.spotify || "")}"></label>
